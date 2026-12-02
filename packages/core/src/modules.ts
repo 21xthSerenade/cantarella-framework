@@ -8,22 +8,28 @@ export interface LoadedModule {
 }
 
 export async function discoverModules(root: string): Promise<LoadedModule[]> {
-  const modulesDir = path.join(root, "modules");
-  let entries: string[] = [];
-  try {
-    entries = await readdir(modulesDir);
-  } catch {
-    return [];
-  }
+  const { workspaceDir } = await import("./store.js");
+  const searchDirs = [path.join(root, "modules"), path.join(workspaceDir(root), "modules")];
   const modules: LoadedModule[] = [];
-  for (const entry of entries.sort()) {
-    const directory = path.join(modulesDir, entry);
+  const seen = new Set<string>();
+  for (const modulesDir of searchDirs) {
+    let entries: string[] = [];
+    try {
+      entries = await readdir(modulesDir);
+    } catch {
+      continue;
+    }
+    for (const entry of entries.sort()) {
+      const directory = path.join(modulesDir, entry);
     try {
       const raw = await readFile(path.join(directory, "module.json"), "utf8");
-      modules.push({ manifest: validateManifest(JSON.parse(raw)), directory });
-    } catch {
-      // Invalid or incomplete module folders are skipped during discovery.
-      // `canta doctor` will report them in a later phase.
+      const manifest = validateManifest(JSON.parse(raw));
+      if (seen.has(manifest.id)) continue;
+      seen.add(manifest.id);
+      modules.push({ manifest, directory });
+      } catch {
+        // Invalid or incomplete module folders are skipped during discovery.
+      }
     }
   }
   return modules;

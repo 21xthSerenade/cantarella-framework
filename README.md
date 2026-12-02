@@ -2,7 +2,7 @@
 
 Cantarella is a modular security framework with a clean interactive CLI and a local GUI. The core manages modules, targets, runs, results, and reports. Modules do the actual work, either as native modules or as wrappers around mature external tools.
 
-> Phase 2 local GUI: module contract, interactive CLI, SQLite run index, Markdown/HTML reports, a native TCP port scanner, a native subdomain finder, an Nmap wrapper, and a local web dashboard sharing the same engine.
+> Phase 3 module ecosystem: interactive CLI and local GUI sharing one engine, SQLite run index, Markdown/HTML reports, native and wrapper modules, third-party module installation from folders or npm with SHA-256 checksums, and TypeScript/Python/Go module templates.
 
 ## Quick start
 
@@ -27,6 +27,10 @@ node packages/cli/dist/cli.js report
 node packages/cli/dist/cli.js report --format html
 node packages/cli/dist/cli.js update tools
 node packages/cli/dist/cli.js gui
+node packages/cli/dist/cli.js modules create recon/my-module --template python
+node packages/cli/dist/cli.js modules install ./path/to/module
+node packages/cli/dist/cli.js modules install npm:some-cantarella-module
+node packages/cli/dist/cli.js modules verify
 ```
 
 Run results are saved as human-readable JSON under `.cantarella/runs/`, indexed in `.cantarella/index.sqlite`, with the raw module output kept beside them as evidence. Reports are written to `.cantarella/reports/`.

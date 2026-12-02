@@ -41,7 +41,12 @@ export async function runModule(
   };
 
   const entryPath = path.join(loaded.directory, loaded.manifest.entry);
-  const child = spawn(process.execPath, [entryPath], {
+  const command = entryPath.endsWith(".py")
+    ? { file: "python3", args: [entryPath] }
+    : entryPath.endsWith(".go")
+      ? { file: "go", args: ["run", entryPath] }
+      : { file: process.execPath, args: [entryPath] };
+  const child = spawn(command.file, command.args, {
     cwd: loaded.directory,
     stdio: ["pipe", "pipe", "pipe"],
   });

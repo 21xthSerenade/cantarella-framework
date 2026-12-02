@@ -6,9 +6,13 @@ import { fileURLToPath } from "node:url";
 import {
   CATEGORIES,
   discoverModules,
+  createModuleTemplate,
   findModule,
+  installModuleFromFolder,
+  installModuleFromNpm,
   listHistory,
   runModule,
+  verifyInstalled,
   writeReport,
   type LoadedModule,
 } from "../../core/dist/index.js";
@@ -20,7 +24,7 @@ process.stdout.on("error", (error: NodeJS.ErrnoException) => {
   throw error;
 });
 
-const VERSION = "0.3.0";
+const VERSION = "0.4.0";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
 function banner(): string {
@@ -44,6 +48,9 @@ Usage:
   canta                         Open the interactive console
   canta modules list            List installed modules
   canta modules info <id>       Show module details
+  canta modules install <path>  Install a module from a folder or npm:<package>
+  canta modules verify [id]     Verify installed module checksums
+  canta modules create <id>     Create a module from a template
   canta run <id> --target <t>   Run a module
   canta doctor                  Check the local setup
   canta history                 Show recent runs
@@ -148,6 +155,36 @@ async function main(argv: string[]): Promise<number> {
       return 1;
     }
     console.log(JSON.stringify(loaded.manifest, null, 2));
+    return 0;
+  }
+  if (command === "modules" && subcommand === "install") {
+    const source = rest[0] ?? "";
+    const record = source.startsWith("npm:")
+      ? await installModuleFromNpm(ROOT, source.slice(4))
+      : await installModuleFromFolder(ROOT, path.resolve(source));
+    console.log(`Installed ${record.id} ${record.version}`);
+    console.log(`Checksum SHA-256: ${record.checksum_sha256}`);
+    return 0;
+  }
+  if (command === "modules" && subcommand === "verify") {
+    const results = await verifyInstalled(ROOT, rest[0]);
+    if (results.length === 0) console.log("No installed third-party modules.");
+    for (const result of results) {
+      console.log(`${result.ok ? "OK" : "MISMATCH"}  ${result.id}  ${result.checksum_sha256}`);
+    }
+    return results.every((result) => result.ok) ? 0 : 1;
+  }
+  if (command === "modules" && subcommand === "create") {
+    let template = "typescript";
+    for (let i = 0; i < rest.length; i += 1) {
+      if (rest[i] === "--template") template = rest[i + 1] ?? template;
+    }
+    const directory = await createModuleTemplate(
+      ROOT,
+      rest[0] ?? "",
+      template as "typescript" | "python" | "go",
+    );
+    console.log(`Created module template: ${directory}`);
     return 0;
   }
   if (command === "run") {

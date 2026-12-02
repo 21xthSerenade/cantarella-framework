@@ -92,3 +92,38 @@ test("gui server serves status and runs hello", async () => {
     server.close();
   }
 });
+
+test("third-party module installs from a folder and verifies by checksum", async () => {
+  const { installModuleFromFolder, verifyInstalled } = await import("../packages/core/dist/index.js");
+  const source = await mkdtemp(path.join(os.tmpdir(), "cantarella-module-"));
+  const { writeFile } = await import("node:fs/promises");
+  await writeFile(path.join(source, "module.json"), JSON.stringify({
+    schema_version: 1, id: "lab/third-party", name: "Third Party", version: "1.0.0",
+    category: "lab", kind: "native", risk: "low", description: "Installed test module.",
+    entry: "index.mjs", core_api: "^0.1.0", options: [],
+  }));
+  await writeFile(path.join(source, "index.mjs"),
+    'process.stdin.resume(); process.stdin.on("end", () => { console.log(JSON.stringify({type:"done",summary:"ok"})); });');
+  const record = await installModuleFromFolder(root, source);
+  assert.equal(record.id, "lab/third-party");
+  assert.match(record.checksum_sha256, /^[a-f0-9]{64}$/);
+  const verified = await verifyInstalled(root, "lab/third-party");
+  assert.equal(verified[0].ok, true);
+  const modules = await discoverModules(root);
+  assert.ok(findModule(modules, "lab/third-party"));
+});
+
+test("python template module runs through the core", async () => {
+  const { createModuleTemplate } = await import("../packages/core/dist/index.js");
+  const directory = await createModuleTemplate(root, "lab/python-template-test", "python");
+  try {
+    const modules = await discoverModules(root);
+    const loaded = findModule(modules, "lab/python-template-test");
+    assert.ok(loaded);
+    const outcome = await runModule(root, loaded, "example.com");
+    assert.equal(outcome.status, "completed");
+  } finally {
+    const { rm } = await import("node:fs/promises");
+    await rm(directory, { recursive: true, force: true });
+  }
+});
