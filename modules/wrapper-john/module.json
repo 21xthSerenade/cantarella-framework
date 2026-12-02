@@ -1,0 +1,28 @@
+{
+  "category": "password",
+  "core_api": "^0.1.0",
+  "description": "Cracks password hashes with John the Ripper and reports the passwords recovered.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "john",
+      "install_hint": "Install John the Ripper from your distribution packages.",
+      "name": "John the Ripper"
+    }
+  ],
+  "id": "password/john",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "John the Ripper",
+  "options": [
+    {
+      "default": "/usr/share/wordlists/rockyou.txt",
+      "description": "Wordlist of passwords to try.",
+      "name": "wordlist",
+      "type": "string"
+    }
+  ],
+  "risk": "high",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

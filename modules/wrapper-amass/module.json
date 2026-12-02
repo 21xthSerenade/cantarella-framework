@@ -1,0 +1,21 @@
+{
+  "category": "recon",
+  "core_api": "^0.1.0",
+  "description": "Enumerates subdomains for a domain with Amass and reports the subdomains found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "amass",
+      "install_hint": "Install Amass from your distribution packages or the OWASP Amass releases.",
+      "name": "Amass"
+    }
+  ],
+  "id": "recon/amass",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Amass",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

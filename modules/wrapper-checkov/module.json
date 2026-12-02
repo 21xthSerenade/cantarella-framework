@@ -1,0 +1,21 @@
+{
+  "category": "cloud",
+  "core_api": "^0.1.0",
+  "description": "Scans infrastructure as code with Checkov and reports failed policy checks.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "checkov",
+      "install_hint": "Install Checkov from your distribution packages or with pipx install checkov.",
+      "name": "Checkov"
+    }
+  ],
+  "id": "cloud/checkov",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Checkov",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

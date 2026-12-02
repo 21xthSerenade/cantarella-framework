@@ -1,0 +1,28 @@
+{
+  "category": "web",
+  "core_api": "^0.1.0",
+  "description": "Scans a WordPress site with WPScan and reports vulnerable components.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "wpscan",
+      "install_hint": "Install WPScan from your distribution packages or with gem install wpscan.",
+      "name": "WPScan"
+    }
+  ],
+  "id": "web/wpscan",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "WPScan",
+  "options": [
+    {
+      "default": "",
+      "description": "WPScan API token for vulnerability data, empty means no token.",
+      "name": "api_token",
+      "type": "string"
+    }
+  ],
+  "risk": "medium",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

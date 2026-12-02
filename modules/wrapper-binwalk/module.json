@@ -1,0 +1,21 @@
+{
+  "category": "forensics",
+  "core_api": "^0.1.0",
+  "description": "Analyzes a binary or firmware file with Binwalk and reports the embedded signatures found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "binwalk",
+      "install_hint": "Install Binwalk from your distribution packages or with pipx install binwalk.",
+      "name": "Binwalk"
+    }
+  ],
+  "id": "forensics/binwalk",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Binwalk",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

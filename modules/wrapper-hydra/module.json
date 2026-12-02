@@ -1,0 +1,40 @@
+{
+  "category": "password",
+  "core_api": "^0.1.0",
+  "description": "Tests login credentials with Hydra and reports valid username and password pairs.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "hydra",
+      "install_hint": "Install Hydra from your distribution packages.",
+      "name": "Hydra"
+    }
+  ],
+  "id": "password/hydra",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Hydra",
+  "options": [
+    {
+      "default": "admin",
+      "description": "Username to test.",
+      "name": "user",
+      "type": "string"
+    },
+    {
+      "default": "/usr/share/wordlists/rockyou.txt",
+      "description": "Wordlist of passwords to try.",
+      "name": "wordlist",
+      "type": "string"
+    },
+    {
+      "default": "ssh",
+      "description": "Service to test, for example ssh, ftp, or http-post-form.",
+      "name": "service",
+      "type": "string"
+    }
+  ],
+  "risk": "high",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

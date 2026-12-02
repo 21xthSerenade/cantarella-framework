@@ -1,0 +1,21 @@
+{
+  "category": "osint",
+  "core_api": "^0.1.0",
+  "description": "Gathers emails and hostnames for a domain with theHarvester and reports what was found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "theHarvester",
+      "install_hint": "Install theHarvester from your distribution packages or with pipx install theHarvester.",
+      "name": "theHarvester"
+    }
+  ],
+  "id": "osint/theharvester",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "theHarvester",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

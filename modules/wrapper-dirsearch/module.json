@@ -1,0 +1,21 @@
+{
+  "category": "web",
+  "core_api": "^0.1.0",
+  "description": "Brute forces hidden paths on a website with dirsearch and reports the paths found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "dirsearch",
+      "install_hint": "Install dirsearch from your distribution packages or with pipx install dirsearch.",
+      "name": "dirsearch"
+    }
+  ],
+  "id": "web/dirsearch",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "dirsearch",
+  "options": [],
+  "risk": "medium",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

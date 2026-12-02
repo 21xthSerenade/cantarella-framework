@@ -1,0 +1,21 @@
+{
+  "category": "code-audit",
+  "core_api": "^0.1.0",
+  "description": "Audits Python code with Bandit and reports the security issues found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "bandit",
+      "install_hint": "Install Bandit from your distribution packages or with pipx install bandit.",
+      "name": "Bandit"
+    }
+  ],
+  "id": "code-audit/bandit",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Bandit",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

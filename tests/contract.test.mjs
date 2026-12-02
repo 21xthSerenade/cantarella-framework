@@ -927,3 +927,239 @@ test("markdown report builds a report from a results file", async () => {
   const invalid = await runModule(root, report, path.join(dir, "missing.json"));
   assert.equal(invalid.status, "failed");
 });
+
+test("v1.9.0 wrappers are discovered", async () => {
+  const modules = await discoverModules(root);
+  for (const id of ["web/wpscan", "recon/amass", "password/hydra", "forensics/binwalk", "osint/theharvester", "network/masscan", "code-audit/bandit", "password/john", "web/dirsearch", "cloud/checkov"]) {
+    const found = findModule(modules, id);
+    assert.ok(found, id);
+    assert.equal(found.manifest.kind, "wrapper");
+    assert.ok(found.manifest.external_tools?.length, id);
+  }
+});
+
+test("wpscan wrapper parses JSON vulnerabilities from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "wpscan", `#!/bin/sh
+echo '{"version":{"number":"6.4.1","vulnerabilities":[{"title":"WordPress 6.4.1 XSS","fixed_in":"6.4.2"}]},"main_theme":{},"plugins":{"contact-form-7":{"vulnerabilities":[{"title":"Contact Form 7 File Upload","fixed_in":"5.8"}]}}}'
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "web/wpscan"), "https://example.com");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.vulnerabilities.length, 2);
+    assert.equal(result.data.version, "6.4.1");
+    assert.deepEqual(result.data.plugins, ["contact-form-7"]);
+    assert.equal(result.data.vulnerabilities[1].component, "plugin:contact-form-7");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("amass wrapper parses subdomains from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "amass", `#!/bin/sh
+echo "www.example.com"
+echo "api.example.com"
+echo "mail.example.com"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "recon/amass"), "example.com");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /3 subdomains/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.deepEqual(result.data.subdomains, ["www.example.com", "api.example.com", "mail.example.com"]);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("hydra wrapper parses valid credentials from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "hydra", `#!/bin/sh
+echo "[22][ssh] host: 192.168.1.10   login: admin   password: hunter2"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "password/hydra"), "192.168.1.10");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /1 valid credentials/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.credentials[0].login, "admin");
+    assert.equal(result.data.credentials[0].password, "hunter2");
+    assert.equal(result.data.credentials[0].port, 22);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("binwalk wrapper parses signatures from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "binwalk", `#!/bin/sh
+echo "DECIMAL       HEXADECIMAL     DESCRIPTION"
+echo "0             0x0             ELF, 64-bit LSB executable"
+echo "1024          0x400           gzip compressed data"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "forensics/binwalk"), "firmware.bin");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /2 signatures/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.signatures[0].offset, 0);
+    assert.match(result.data.signatures[0].description, /ELF/);
+    assert.equal(result.data.signatures[1].offset, 1024);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("theharvester wrapper parses emails and hosts from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "theHarvester", `#!/bin/sh
+echo "[*] Emails found:"
+echo "alice@example.com"
+echo "[*] Hosts found:"
+echo "www.example.com"
+echo "api.example.com"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "osint/theharvester"), "example.com");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.deepEqual(result.data.emails, ["alice@example.com"]);
+    assert.deepEqual(result.data.hosts, ["www.example.com", "api.example.com"]);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("masscan wrapper parses open ports from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "masscan", `#!/bin/sh
+echo "Discovered open port 80/tcp on 192.168.1.1"
+echo "Discovered open port 443/tcp on 192.168.1.1"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "network/masscan"), "192.168.1.1");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /2 open ports/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.open_ports[0].port, 80);
+    assert.equal(result.data.open_ports[1].port, 443);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("bandit wrapper parses JSON issues from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "bandit", `#!/bin/sh
+echo '{"results":[{"test_id":"B105","test_name":"hardcoded_password_string","issue_severity":"LOW","issue_confidence":"MEDIUM","filename":"app.py","line_number":12,"issue_text":"Possible hardcoded password"},{"test_id":"B602","test_name":"subprocess_popen_with_shell_equals_true","issue_severity":"HIGH","issue_confidence":"HIGH","filename":"run.py","line_number":7,"issue_text":"subprocess call with shell=True"}]}'
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "code-audit/bandit"), "src");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /2 issues/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.findings[0].test_id, "B105");
+    assert.equal(result.data.findings[1].severity, "HIGH");
+    assert.equal(result.data.by_severity.HIGH, 1);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("john wrapper parses cracked passwords from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "john", `#!/bin/sh
+echo "Loaded 2 password hashes with 2 different salts"
+echo "hunter2          (alice)"
+echo "Session completed"
+echo "2 password hashes cracked, 0 left"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "password/john"), "hashes.txt");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.cracked, 2);
+    assert.equal(result.data.credentials[0].password, "hunter2");
+    assert.equal(result.data.credentials[0].user, "alice");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("dirsearch wrapper parses found paths from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "dirsearch", `#!/bin/sh
+echo "[12:00:00] 200 -  123B  - /admin/"
+echo "[12:00:01] 403 -  456B  - /config/"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "web/dirsearch"), "https://example.com");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /2 paths/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.paths[0].status, 200);
+    assert.equal(result.data.paths[0].path, "/admin/");
+    assert.equal(result.data.paths[1].status, 403);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("checkov wrapper parses JSON check results from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "checkov", `#!/bin/sh
+echo '{"results":{"passed_checks":[{"check_id":"CKV_AWS_1","check_name":"S3 encryption","file_path":"main.tf","resource":"aws_s3_bucket.data"}],"failed_checks":[{"check_id":"CKV_AWS_2","check_name":"S3 public access","file_path":"main.tf","resource":"aws_s3_bucket.data"}]}}'
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "cloud/checkov"), "infra");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.failed, 1);
+    assert.equal(result.data.passed, 1);
+    assert.equal(result.data.failed_checks[0].check_id, "CKV_AWS_2");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});

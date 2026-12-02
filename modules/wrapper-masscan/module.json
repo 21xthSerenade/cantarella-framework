@@ -1,0 +1,34 @@
+{
+  "category": "network",
+  "core_api": "^0.1.0",
+  "description": "Scans a target fast with Masscan and reports the open ports found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "masscan",
+      "install_hint": "Install Masscan from your distribution packages.",
+      "name": "Masscan"
+    }
+  ],
+  "id": "network/masscan",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Masscan",
+  "options": [
+    {
+      "default": "1-1000",
+      "description": "Ports or ranges to scan, for example 1-1000 or 80,443.",
+      "name": "ports",
+      "type": "string"
+    },
+    {
+      "default": 1000,
+      "description": "Packets per second to send.",
+      "name": "rate",
+      "type": "number"
+    }
+  ],
+  "risk": "medium",
+  "schema_version": 1,
+  "version": "0.1.0"
+}
