@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "password/hash-identifier",
+  "name": "Hash Identifier",
+  "version": "0.1.0",
+  "category": "password",
+  "kind": "native",
+  "risk": "info",
+  "description": "Identifies likely hash types from length and format.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": []
+}

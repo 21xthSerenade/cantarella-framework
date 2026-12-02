@@ -1,6 +1,6 @@
 {
   "name": "@cantarella/module-sdk",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Cantarella module contract types and helpers.",
   "type": "module",
   "main": "dist/index.js",

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0
+
+- New native modules: HTTP security headers, DNS records, hash identifier, and username checker.
+
 ## 0.7.0
 
 - Self-update: `canta update core` checks npm and installs the latest release; the GUI banner reports real update status. GitHub Actions workflow publishes tagged releases to npm.

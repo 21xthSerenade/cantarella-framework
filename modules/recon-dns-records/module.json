@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "recon/dns-records",
+  "name": "DNS Records",
+  "version": "0.1.0",
+  "category": "recon",
+  "kind": "native",
+  "risk": "low",
+  "description": "Collects A, AAAA, MX, NS, TXT, CNAME, and SOA records for a domain.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": []
+}

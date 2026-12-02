@@ -181,3 +181,27 @@ test("update check reports a newer npm version", async () => {
     server.close();
   }
 });
+
+test("new native modules run", async () => {
+  const modules = await discoverModules(root);
+  for (const id of ["web/http-headers", "recon/dns-records", "password/hash-identifier", "osint/username-checker"]) {
+    assert.ok(findModule(modules, id), id);
+  }
+  const hash = findModule(modules, "password/hash-identifier");
+  const outcome = await runModule(root, hash, "5d41402abc4b2a76b9719d911017c592");
+  assert.equal(outcome.status, "completed");
+  const http = await import("node:http");
+  const server = http.createServer((request, response) => {
+    response.writeHead(200, { "x-content-type-options": "nosniff" });
+    response.end("ok");
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const headers = findModule(modules, "web/http-headers");
+    const checked = await runModule(root, headers, `http://127.0.0.1:${server.address().port}/`);
+    assert.equal(checked.status, "completed");
+    assert.match(checked.summary, /Header check finished/);
+  } finally {
+    server.close();
+  }
+});

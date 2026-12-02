@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "web/http-headers",
+  "name": "HTTP Security Headers",
+  "version": "0.1.0",
+  "category": "web",
+  "kind": "native",
+  "risk": "low",
+  "description": "Checks a URL for common HTTP security headers.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": []
+}

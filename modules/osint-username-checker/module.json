@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "osint/username-checker",
+  "name": "Username Checker",
+  "version": "0.1.0",
+  "category": "osint",
+  "kind": "native",
+  "risk": "low",
+  "description": "Checks whether a username appears on a small set of public sites.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": []
+}
