@@ -1,0 +1,21 @@
+{
+  "category": "devsecops",
+  "core_api": "^0.1.0",
+  "description": "Tests a project for known vulnerable dependencies with Snyk and reports the findings.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "snyk",
+      "install_hint": "Install Snyk from your distribution packages or with npm install -g snyk.",
+      "name": "Snyk"
+    }
+  ],
+  "id": "devsecops/snyk",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Snyk Test",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

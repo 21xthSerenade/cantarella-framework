@@ -1,0 +1,21 @@
+{
+  "category": "incident-response",
+  "core_api": "^0.1.0",
+  "description": "Runs chkrootkit and reports any infected system checks.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "chkrootkit",
+      "install_hint": "Install chkrootkit from your distribution packages.",
+      "name": "chkrootkit"
+    }
+  ],
+  "id": "incident-response/chkrootkit",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "chkrootkit",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

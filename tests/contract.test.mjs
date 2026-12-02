@@ -1973,3 +1973,268 @@ test("discovery finds the v1.12.0 modules", async () => {
   }
   assert.ok(modules.length >= 94, `expected at least 94 modules, got ${modules.length}`);
 });
+
+test("wrapper-xsstrike reports vulnerable reflections", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "xsstrike");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' '[+] Vulnerable webpage: http://example.com/?q=x' '[+] Payload: <script>alert(1)</script>'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "web/xsstrike"), "http://example.com/?q=x");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.vulnerable, true);
+    assert.equal(result.data.findings.length, 1);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("api/graphql-checker detects enabled introspection", async () => {
+  const http = await import("node:http");
+  const server = http.createServer((request, response) => {
+    let body = "";
+    request.on("data", (chunk) => (body += chunk));
+    request.on("end", () => {
+      response.writeHead(200, { "content-type": "application/json" });
+      if (request.url === "/graphql" && body.includes("__schema")) {
+        response.end(JSON.stringify({ data: { __schema: { types: [{ name: "Query" }, { name: "User" }, { name: "String" }] } } }));
+      } else {
+        response.end(JSON.stringify({ errors: [{ message: "Cannot query field" }] }));
+      }
+    });
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const modules = await discoverModules(root);
+    const checker = findModule(modules, "api/graphql-checker");
+    const outcome = await runModule(root, checker, base);
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.introspection, true);
+    assert.equal(result.data.types, 3);
+    assert.deepEqual(result.data.type_names, ["Query", "User", "String"]);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("recon/crtsh lists subdomains from the stub API", async () => {
+  const http = await import("node:http");
+  const server = http.createServer((request, response) => {
+    response.writeHead(200, { "content-type": "application/json" });
+    response.end(JSON.stringify([
+      { name_value: "example.com\nwww.example.com" },
+      { name_value: "*.api.example.com" },
+    ]));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const oldUrl = process.env.CANTA_CRTSH_API_URL;
+  process.env.CANTA_CRTSH_API_URL = base;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "recon/crtsh"), "example.com");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.certificates, 2);
+    assert.deepEqual(result.data.subdomains, ["api.example.com", "example.com", "www.example.com"]);
+  } finally {
+    if (oldUrl === undefined) delete process.env.CANTA_CRTSH_API_URL;
+    else process.env.CANTA_CRTSH_API_URL = oldUrl;
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("wrapper-brakeman parses the JSON warnings", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "brakeman");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s' '{\"warnings\": [{\"warning_type\": \"SQL Injection\", \"message\": \"Possible SQL injection\", \"file\": \"app/models/user.rb\", \"line\": 12, \"confidence\": \"High\"}, {\"warning_type\": \"Cross-Site Scripting\", \"message\": \"Unescaped output\", \"file\": \"app/views/x.erb\", \"line\": 5, \"confidence\": \"Medium\"}]}'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "code-audit/brakeman"), "/tmp/rails-app");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.total, 2);
+    assert.equal(result.data.by_confidence.High, 1);
+    assert.equal(result.data.warnings[0].type, "SQL Injection");
+    assert.equal(result.data.warnings[0].line, 12);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-kubectl counts pods by namespace", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "kubectl");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s' '{\"items\": [{\"metadata\": {\"namespace\": \"default\", \"name\": \"web-1\"}, \"status\": {\"phase\": \"Running\"}}, {\"metadata\": {\"namespace\": \"kube-system\", \"name\": \"coredns-1\"}, \"status\": {\"phase\": \"Running\"}}, {\"metadata\": {\"namespace\": \"default\", \"name\": \"db-1\"}, \"status\": {\"phase\": \"Pending\"}}]}'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "cloud/kubectl"), "all-namespaces");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.pods, 3);
+    assert.equal(result.data.by_namespace.default, 2);
+    assert.equal(result.data.by_phase.Running, 2);
+    assert.equal(result.data.by_phase.Pending, 1);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-snyk parses the JSON vulnerabilities", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "snyk");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s' '{\"vulnerabilities\": [{\"id\": \"SNYK-JS-LODASH-1018905\", \"title\": \"Prototype Pollution\", \"severity\": \"high\", \"packageName\": \"lodash\"}, {\"id\": \"SNYK-JS-MINIMIST-559764\", \"title\": \"Prototype Pollution\", \"severity\": \"low\", \"packageName\": \"minimist\"}]}'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "devsecops/snyk"), "/tmp/app");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.total, 2);
+    assert.equal(result.data.by_severity.high, 1);
+    assert.equal(result.data.vulnerabilities[0].package, "lodash");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-yara parses rule matches", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "yara");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' 'Mirai_Botnet /tmp/sample.bin' 'Suspicious_Strings /tmp/sample.bin'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "forensics/yara"), "/tmp/sample.bin");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.matches.length, 2);
+    assert.equal(result.data.matches[0].rule, "Mirai_Botnet");
+    assert.equal(result.data.matches[1].file, "/tmp/sample.bin");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-chkrootkit reports infected checks", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "chkrootkit");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' \"Checking 'ifconfig'... INFECTED\" \"Checking 'ls'... not infected\" \"Checking 'ps'... INFECTED\"\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "incident-response/chkrootkit"), "localhost");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.clean, false);
+    assert.equal(result.data.infected.length, 2);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-cewl collects words from a site", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "cewl");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' 'password' 'admin' 'welcome'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "password/cewl"), "http://example.com/");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.words, 3);
+    assert.deepEqual(result.data.sample, ["password", "admin", "welcome"]);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-arp-scan lists live hosts", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "arp-scan");
+  await writeFile(fake, "#!/bin/sh\nprintf '%b\\n' 'Interface: eth0, type: EN10MB, MAC: aa:bb:cc:dd:ee:ff' '192.168.1.1\\taa:bb:cc:dd:ee:01\\tRouter Inc' '192.168.1.5\\taa:bb:cc:dd:ee:05\\tPhone Co' '2 packets received by filter, 0 packets dropped by kernel'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "network/arp-scan"), "192.168.1.0/24");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.hosts.length, 2);
+    assert.equal(result.data.hosts[0].ip, "192.168.1.1");
+    assert.equal(result.data.hosts[1].vendor, "Phone Co");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("discovery finds the v1.13.0 modules", async () => {
+  const modules = await discoverModules(root);
+  for (const id of ["web/xsstrike", "code-audit/brakeman", "cloud/kubectl", "devsecops/snyk", "forensics/yara", "incident-response/chkrootkit", "password/cewl", "network/arp-scan"]) {
+    const found = findModule(modules, id);
+    assert.ok(found, id);
+    assert.equal(found.manifest.kind, "wrapper");
+  }
+  for (const id of ["api/graphql-checker", "recon/crtsh"]) {
+    const found = findModule(modules, id);
+    assert.ok(found, id);
+    assert.equal(found.manifest.kind, "native");
+  }
+  assert.ok(modules.length >= 104, `expected at least 104 modules, got ${modules.length}`);
+});

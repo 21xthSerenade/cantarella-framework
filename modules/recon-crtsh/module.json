@@ -1,0 +1,14 @@
+{
+  "category": "recon",
+  "core_api": "^0.1.0",
+  "description": "Queries crt.sh certificate transparency logs and lists subdomains for a domain.",
+  "entry": "index.mjs",
+  "id": "recon/crtsh",
+  "kind": "native",
+  "maintenance": "active",
+  "name": "crt.sh Lookup",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.0
+
+- New modules: XSStrike XSS scans, GraphQL introspection checks, crt.sh subdomain lookups, Brakeman Rails audits, kubectl pod listings, Snyk dependency tests, YARA rule scans, chkrootkit rootkit checks, CeWL wordlist building, and arp-scan host discovery.
+
 ## 1.12.0
 
 - New modules: ldapsearch LDAP rootDSE queries, Terraform plan summaries, Reaver WPS attacks, MobSFScan mobile code scans, osquery SQL queries, robots.txt checks, Shodan host lookups, URLhaus blocklist checks, OpenVAS import, and CSV export of run results.

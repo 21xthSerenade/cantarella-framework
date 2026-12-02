@@ -1,0 +1,21 @@
+{
+  "category": "network",
+  "core_api": "^0.1.0",
+  "description": "Scans a network range with arp-scan and reports the live hosts and their MAC addresses.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "arp-scan",
+      "install_hint": "Install arp-scan from your distribution packages.",
+      "name": "arp-scan"
+    }
+  ],
+  "id": "network/arp-scan",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "arp-scan",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

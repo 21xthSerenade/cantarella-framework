@@ -1,0 +1,21 @@
+{
+  "category": "web",
+  "core_api": "^0.1.0",
+  "description": "Scans a URL for cross-site scripting with XSStrike and reports vulnerable reflections.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "xsstrike",
+      "install_hint": "Install XSStrike from your distribution packages or with pipx install xsstrike.",
+      "name": "XSStrike"
+    }
+  ],
+  "id": "web/xsstrike",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "XSStrike",
+  "options": [],
+  "risk": "medium",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

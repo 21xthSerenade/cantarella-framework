@@ -1,0 +1,28 @@
+{
+  "category": "forensics",
+  "core_api": "^0.1.0",
+  "description": "Scans a file with YARA rules and reports the rules that match.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "yara",
+      "install_hint": "Install YARA from your distribution packages.",
+      "name": "YARA"
+    }
+  ],
+  "id": "forensics/yara",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "YARA Scan",
+  "options": [
+    {
+      "default": "rules.yar",
+      "description": "Path to the YARA rules file.",
+      "name": "rules",
+      "type": "string"
+    }
+  ],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

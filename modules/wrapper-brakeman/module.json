@@ -1,0 +1,21 @@
+{
+  "category": "code-audit",
+  "core_api": "^0.1.0",
+  "description": "Audits Ruby on Rails code with Brakeman and reports the security warnings.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "brakeman",
+      "install_hint": "Install Brakeman from your distribution packages or with gem install brakeman.",
+      "name": "Brakeman"
+    }
+  ],
+  "id": "code-audit/brakeman",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Brakeman",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

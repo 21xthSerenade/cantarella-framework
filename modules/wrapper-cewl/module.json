@@ -1,0 +1,21 @@
+{
+  "category": "password",
+  "core_api": "^0.1.0",
+  "description": "Builds a wordlist from a website with CeWL and reports the words it found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "cewl",
+      "install_hint": "Install CeWL from your distribution packages or with gem install cewl.",
+      "name": "CeWL"
+    }
+  ],
+  "id": "password/cewl",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "CeWL",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

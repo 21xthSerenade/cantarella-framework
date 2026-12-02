@@ -1,6 +1,6 @@
 {
   "name": "@cantarella/gui",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "description": "Cantarella local web GUI.",
   "type": "module",
   "main": "dist/index.js",
