@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.14.0
+
+- New modules: SOAP endpoint checks, Sublist3r subdomain enumeration, gosec Go audits, Terrascan IaC scans, Hadolint Dockerfile linting, pdf-parser PDF analysis, rkhunter rootkit checks, Medusa credential testing, onesixtyone SNMP scans, and GreyNoise IP lookups.
+
 ## 1.13.0
 
 - New modules: XSStrike XSS scans, GraphQL introspection checks, crt.sh subdomain lookups, Brakeman Rails audits, kubectl pod listings, Snyk dependency tests, YARA rule scans, chkrootkit rootkit checks, CeWL wordlist building, and arp-scan host discovery.

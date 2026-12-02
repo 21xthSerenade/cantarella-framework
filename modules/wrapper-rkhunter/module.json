@@ -1,0 +1,21 @@
+{
+  "category": "incident-response",
+  "core_api": "^0.1.0",
+  "description": "Runs rkhunter and reports any rootkit warnings.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "rkhunter",
+      "install_hint": "Install rkhunter from your distribution packages.",
+      "name": "rkhunter"
+    }
+  ],
+  "id": "incident-response/rkhunter",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "rkhunter",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

@@ -1,0 +1,21 @@
+{
+  "category": "code-audit",
+  "core_api": "^0.1.0",
+  "description": "Audits Go source code with gosec and reports the security issues.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "gosec",
+      "install_hint": "Install gosec from your distribution packages or with go install github.com/securego/gosec/v2/cmd/gosec@latest.",
+      "name": "gosec"
+    }
+  ],
+  "id": "code-audit/gosec",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "gosec",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

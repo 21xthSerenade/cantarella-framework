@@ -1,0 +1,21 @@
+{
+  "category": "recon",
+  "core_api": "^0.1.0",
+  "description": "Enumerates subdomains of a domain with Sublist3r and reports the list.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "sublist3r",
+      "install_hint": "Install Sublist3r from your distribution packages or with pipx install sublist3r.",
+      "name": "Sublist3r"
+    }
+  ],
+  "id": "recon/sublist3r",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Sublist3r",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

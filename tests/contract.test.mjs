@@ -2238,3 +2238,274 @@ test("discovery finds the v1.13.0 modules", async () => {
   }
   assert.ok(modules.length >= 104, `expected at least 104 modules, got ${modules.length}`);
 });
+
+test("api/soap-checker detects a SOAP envelope", async () => {
+  const http = await import("node:http");
+  const server = http.createServer((request, response) => {
+    response.writeHead(200, { "content-type": "text/xml" });
+    if (request.url === "/soap") {
+      response.end('<?xml version="1.0"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><Result>ok</Result></soap:Body></soap:Envelope>');
+    } else {
+      response.end('<?xml version="1.0"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><soap:Fault><faultstring>bad request</faultstring></soap:Fault></soap:Body></soap:Envelope>');
+    }
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const modules = await discoverModules(root);
+    const checker = findModule(modules, "api/soap-checker");
+    const outcome = await runModule(root, checker, `${base}/soap`);
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.soap, true);
+    assert.equal(result.data.fault, false);
+    const fault = await runModule(root, checker, `${base}/fault`);
+    assert.equal(fault.status, "completed");
+    const faultResults = JSON.parse(await readFile(fault.resultsPath, "utf8"));
+    const faultResult = faultResults.events.find((event) => event.type === "result");
+    assert.equal(faultResult.data.fault, true);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("wrapper-sublist3r lists subdomains", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "sublist3r");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' 'Sublist3r v1.0' 'www.example.com' 'api.example.com' 'mail.example.com' 'Total Unique Subdomains Found: 3'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "recon/sublist3r"), "example.com");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.deepEqual(result.data.subdomains, ["api.example.com", "mail.example.com", "www.example.com"]);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-gosec parses the JSON issues", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "gosec");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s' '{\"Issues\": [{\"rule_id\": \"G101\", \"severity\": \"HIGH\", \"confidence\": \"HIGH\", \"details\": \"Potential hardcoded credentials\", \"file\": \"main.go\", \"line\": \"42\"}, {\"rule_id\": \"G304\", \"severity\": \"MEDIUM\", \"confidence\": \"HIGH\", \"details\": \"Potential file inclusion\", \"file\": \"util.go\", \"line\": \"7\"}]}'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "code-audit/gosec"), "/tmp/go-app");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.total, 2);
+    assert.equal(result.data.by_severity.HIGH, 1);
+    assert.equal(result.data.issues[0].rule, "G101");
+    assert.equal(result.data.issues[1].file, "util.go");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-terrascan parses the JSON violations", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "terrascan");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s' '{\"results\": {\"violations\": [{\"rule_name\": \"s3PublicAccess\", \"severity\": \"HIGH\", \"description\": \"S3 bucket allows public access\", \"resource_name\": \"aws_s3_bucket.data\"}, {\"rule_name\": \"openSecurityGroup\", \"severity\": \"MEDIUM\", \"description\": \"Security group open to the world\", \"resource_name\": \"aws_security_group.web\"}]}}'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "cloud/terrascan"), "/tmp/terraform");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.total, 2);
+    assert.equal(result.data.by_severity.HIGH, 1);
+    assert.equal(result.data.violations[0].rule, "s3PublicAccess");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-hadolint parses the JSON findings", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "hadolint");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s' '[{\"line\": 3, \"code\": \"DL3008\", \"level\": \"warning\", \"message\": \"Pin versions in apt-get install\"}, {\"line\": 7, \"code\": \"DL3025\", \"level\": \"error\", \"message\": \"Use arguments JSON notation for CMD\"}]'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "devsecops/hadolint"), "/tmp/Dockerfile");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.total, 2);
+    assert.equal(result.data.by_level.error, 1);
+    assert.equal(result.data.findings[0].code, "DL3008");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-pdf-parser counts objects and flags JS", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "pdf-parser.py");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' 'obj 1 0' ' Type: /Catalog' 'obj 2 0' ' Type: /Pages' 'obj 3 0' ' Type: /Action' '  /S: /JavaScript' '  /JS: (app.alert)'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "forensics/pdf-parser"), "/tmp/doc.pdf");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.objects, 3);
+    assert.ok(result.data.suspicious.includes("/JS"));
+    assert.ok(result.data.suspicious.includes("/JavaScript"));
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-rkhunter reports warnings", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "rkhunter");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' '[ ok ] Checking system binaries' 'Warning: Suspicious file /tmp/suspect found' '[ ok ] Checking network interfaces' 'Warning: Hidden file /dev/.hidden found'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "incident-response/rkhunter"), "localhost");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.warnings.length, 2);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-medusa parses found accounts", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "medusa");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' 'ACCOUNT CHECK: [ssh] Host: 10.0.0.1 (1 of 1, 0 complete) User: root Password: wrong [FAILED]' 'ACCOUNT FOUND: [ssh] Host: 10.0.0.1 User: root Password: hunter2 [SUCCESS]'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "password/medusa"), "10.0.0.1");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.accounts.length, 1);
+    assert.equal(result.data.accounts[0].user, "root");
+    assert.equal(result.data.accounts[0].password, "hunter2");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-onesixtyone lists SNMP hosts", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "onesixtyone");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' '192.168.1.1 [public] Linux 5.10' '192.168.1.2 [public] Cisco IOS'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "network/onesixtyone"), "192.168.1.0/24");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.hosts.length, 2);
+    assert.equal(result.data.hosts[0].ip, "192.168.1.1");
+    assert.equal(result.data.hosts[1].community, "public");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("threat-intel/greynoise flags a noisy IP", async () => {
+  const http = await import("node:http");
+  const server = http.createServer((request, response) => {
+    response.writeHead(200, { "content-type": "application/json" });
+    if (request.url.includes("1.2.3.4")) {
+      response.end(JSON.stringify({ ip: "1.2.3.4", noise: true, riot: false, classification: "malicious", name: "Unknown" }));
+    } else {
+      response.end(JSON.stringify({ ip: "8.8.8.8", noise: false, riot: true, classification: "benign", name: "Google Public DNS" }));
+    }
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const oldUrl = process.env.CANTA_GREYNOISE_API_URL;
+  process.env.CANTA_GREYNOISE_API_URL = base;
+  try {
+    const modules = await discoverModules(root);
+    const greynoise = findModule(modules, "threat-intel/greynoise");
+    const noisy = await runModule(root, greynoise, "1.2.3.4");
+    assert.equal(noisy.status, "completed");
+    const noisyResults = JSON.parse(await readFile(noisy.resultsPath, "utf8"));
+    const noisyResult = noisyResults.events.find((event) => event.type === "result");
+    assert.equal(noisyResult.data.noise, true);
+    assert.equal(noisyResult.data.classification, "malicious");
+    const clean = await runModule(root, greynoise, "8.8.8.8");
+    assert.equal(clean.status, "completed");
+    const cleanResults = JSON.parse(await readFile(clean.resultsPath, "utf8"));
+    const cleanResult = cleanResults.events.find((event) => event.type === "result");
+    assert.equal(cleanResult.data.noise, false);
+    assert.equal(cleanResult.data.riot, true);
+  } finally {
+    if (oldUrl === undefined) delete process.env.CANTA_GREYNOISE_API_URL;
+    else process.env.CANTA_GREYNOISE_API_URL = oldUrl;
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("discovery finds the v1.14.0 modules", async () => {
+  const modules = await discoverModules(root);
+  for (const id of ["recon/sublist3r", "code-audit/gosec", "cloud/terrascan", "devsecops/hadolint", "forensics/pdf-parser", "incident-response/rkhunter", "password/medusa", "network/onesixtyone"]) {
+    const found = findModule(modules, id);
+    assert.ok(found, id);
+    assert.equal(found.manifest.kind, "wrapper");
+  }
+  for (const id of ["api/soap-checker", "threat-intel/greynoise"]) {
+    const found = findModule(modules, id);
+    assert.ok(found, id);
+    assert.equal(found.manifest.kind, "native");
+  }
+  assert.ok(modules.length >= 114, `expected at least 114 modules, got ${modules.length}`);
+});

@@ -1,0 +1,40 @@
+{
+  "category": "password",
+  "core_api": "^0.1.0",
+  "description": "Tests logins with Medusa and reports any valid credentials it finds.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "medusa",
+      "install_hint": "Install Medusa from your distribution packages.",
+      "name": "Medusa"
+    }
+  ],
+  "id": "password/medusa",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Medusa",
+  "options": [
+    {
+      "default": "root",
+      "description": "Username to test.",
+      "name": "user",
+      "type": "string"
+    },
+    {
+      "default": "wordlist.txt",
+      "description": "Password wordlist file.",
+      "name": "wordlist",
+      "type": "string"
+    },
+    {
+      "default": "ssh",
+      "description": "Service module to test.",
+      "name": "module",
+      "type": "string"
+    }
+  ],
+  "risk": "medium",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

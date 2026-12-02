@@ -1,0 +1,21 @@
+{
+  "category": "cloud",
+  "core_api": "^0.1.0",
+  "description": "Scans Terraform code with Terrascan and reports the policy violations.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "terrascan",
+      "install_hint": "Install Terrascan from your distribution packages or the Terrascan releases.",
+      "name": "Terrascan"
+    }
+  ],
+  "id": "cloud/terrascan",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Terrascan",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

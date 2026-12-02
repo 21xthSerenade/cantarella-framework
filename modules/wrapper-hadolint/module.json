@@ -1,0 +1,21 @@
+{
+  "category": "devsecops",
+  "core_api": "^0.1.0",
+  "description": "Lints a Dockerfile with Hadolint and reports the findings.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "hadolint",
+      "install_hint": "Install Hadolint from your distribution packages or the Hadolint releases.",
+      "name": "Hadolint"
+    }
+  ],
+  "id": "devsecops/hadolint",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Hadolint",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

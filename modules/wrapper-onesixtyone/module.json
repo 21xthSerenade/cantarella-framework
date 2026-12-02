@@ -1,0 +1,28 @@
+{
+  "category": "network",
+  "core_api": "^0.1.0",
+  "description": "Scans SNMP communities with onesixtyone and reports the hosts that answer.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "onesixtyone",
+      "install_hint": "Install onesixtyone from your distribution packages.",
+      "name": "onesixtyone"
+    }
+  ],
+  "id": "network/onesixtyone",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "onesixtyone",
+  "options": [
+    {
+      "default": "public",
+      "description": "SNMP community string to try.",
+      "name": "community",
+      "type": "string"
+    }
+  ],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

@@ -1,0 +1,14 @@
+{
+  "category": "threat-intel",
+  "core_api": "^0.1.0",
+  "description": "Checks an IP against the GreyNoise community API and reports whether it is internet noise.",
+  "entry": "index.mjs",
+  "id": "threat-intel/greynoise",
+  "kind": "native",
+  "maintenance": "active",
+  "name": "GreyNoise Lookup",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

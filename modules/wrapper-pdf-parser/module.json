@@ -1,0 +1,21 @@
+{
+  "category": "forensics",
+  "core_api": "^0.1.0",
+  "description": "Parses a PDF with pdf-parser and reports its objects and suspicious entries.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "pdf-parser.py",
+      "install_hint": "Install pdf-parser from your distribution packages or the Didier Stevens tools.",
+      "name": "pdf-parser"
+    }
+  ],
+  "id": "forensics/pdf-parser",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "PDF Parser",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}
