@@ -1,7 +1,8 @@
 # Changelog
 
-## 0.11.0
+## 1.0.0
 
+- First stable release: CLI and local GUI sharing one engine, 22 modules across the framework categories, module installation and templates, correlation, reports, and self-update through npm.
 - New modules: APK info, Wi-Fi scan through nmcli, service banner grabber, and CVE lookup through NVD.
 
 ## 0.10.0
