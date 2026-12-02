@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "api/openapi-checker",
+  "name": "OpenAPI Checker",
+  "version": "0.1.0",
+  "category": "api",
+  "kind": "native",
+  "risk": "low",
+  "description": "Summarizes paths, methods, and security schemes from an OpenAPI JSON document.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": []
+}

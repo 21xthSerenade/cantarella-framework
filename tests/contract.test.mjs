@@ -205,3 +205,28 @@ test("new native modules run", async () => {
     server.close();
   }
 });
+
+test("tls, secret, openapi, and file-hash modules are discovered and run locally", async () => {
+  const modules = await discoverModules(root);
+  for (const id of ["network/tls-checker", "code-audit/secret-scanner", "api/openapi-checker", "forensics/file-hash"]) {
+    assert.ok(findModule(modules, id), id);
+  }
+  const { writeFile } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-scan-"));
+  const secretFile = path.join(dir, "config.txt");
+  await writeFile(secretFile, 'api_key = "1234567890abcdef"\n');
+  const secretOutcome = await runModule(root, findModule(modules, "code-audit/secret-scanner"), dir);
+  assert.equal(secretOutcome.status, "completed");
+  assert.match(secretOutcome.summary, /Secret scan finished/);
+  const hashOutcome = await runModule(root, findModule(modules, "forensics/file-hash"), secretFile);
+  assert.equal(hashOutcome.status, "completed");
+  const specFile = path.join(dir, "openapi.json");
+  await writeFile(specFile, JSON.stringify({
+    openapi: "3.0.0",
+    info: { title: "Demo", version: "1" },
+    paths: { "/users": { get: {}, post: { security: [{ bearer: [] }] } } },
+    components: { securitySchemes: { bearer: { type: "http", scheme: "bearer" } } },
+  }));
+  const apiOutcome = await runModule(root, findModule(modules, "api/openapi-checker"), specFile);
+  assert.equal(apiOutcome.status, "completed");
+});

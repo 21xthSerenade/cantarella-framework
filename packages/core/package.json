@@ -1,6 +1,6 @@
 {
   "name": "@cantarella/core",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Cantarella core services.",
   "type": "module",
   "main": "dist/index.js",

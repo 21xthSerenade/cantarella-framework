@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "forensics/file-hash",
+  "name": "File Hash",
+  "version": "0.1.0",
+  "category": "forensics",
+  "kind": "native",
+  "risk": "info",
+  "description": "Computes MD5, SHA-1, and SHA-256 hashes and basic metadata for a local file.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": []
+}

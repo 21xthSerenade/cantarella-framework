@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "network/tls-checker",
+  "name": "TLS Certificate Checker",
+  "version": "0.1.0",
+  "category": "network",
+  "kind": "native",
+  "risk": "low",
+  "description": "Checks TLS protocol, certificate issuer, validity, and expiry for a host.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": []
+}

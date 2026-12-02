@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "code-audit/secret-scanner",
+  "name": "Secret Scanner",
+  "version": "0.1.0",
+  "category": "code-audit",
+  "kind": "native",
+  "risk": "low",
+  "description": "Scans a local file or directory for likely secrets without printing their values.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": []
+}

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0
+
+- New native modules: TLS certificate checker, secret scanner, OpenAPI checker, and file hash.
+
 ## 0.8.0
 
 - New native modules: HTTP security headers, DNS records, hash identifier, and username checker.
