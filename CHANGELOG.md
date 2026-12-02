@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+
+- New native modules: CORS checker, JWT inspector, password strength estimator, and RDAP domain lookup.
+
 ## 1.1.0
 
 - New modules: evidence indexer, workflow plan validator, Exploit-DB reference search through searchsploit, and cookie security checker.

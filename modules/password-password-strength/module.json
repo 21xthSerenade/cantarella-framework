@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "password/password-strength",
+  "name": "Password Strength",
+  "version": "0.1.0",
+  "category": "password",
+  "kind": "native",
+  "risk": "info",
+  "description": "Estimates password strength from length and character variety.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": []
+}

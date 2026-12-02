@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "api/jwt-inspector",
+  "name": "JWT Inspector",
+  "version": "0.1.0",
+  "category": "api",
+  "kind": "native",
+  "risk": "info",
+  "description": "Decodes a JWT header and payload and reports expiry without verifying the signature.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": []
+}

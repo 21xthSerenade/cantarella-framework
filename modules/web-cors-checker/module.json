@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "web/cors-checker",
+  "name": "CORS Checker",
+  "version": "0.1.0",
+  "category": "web",
+  "kind": "native",
+  "risk": "low",
+  "description": "Checks CORS response headers for a web origin.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": []
+}

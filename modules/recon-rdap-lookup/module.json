@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "recon/rdap-lookup",
+  "name": "RDAP Lookup",
+  "version": "0.1.0",
+  "category": "recon",
+  "kind": "native",
+  "risk": "low",
+  "description": "Looks up domain registration data through RDAP.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": []
+}

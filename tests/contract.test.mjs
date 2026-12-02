@@ -305,3 +305,25 @@ test("evidence, workflow, exploit-reference, and cookie modules are discovered a
     server.close();
   }
 });
+
+test("cors, jwt, password-strength, and rdap modules are discovered and run locally", async () => {
+  const modules = await discoverModules(root);
+  for (const id of ["web/cors-checker", "api/jwt-inspector", "password/password-strength", "recon/rdap-lookup"]) {
+    assert.ok(findModule(modules, id), id);
+  }
+  const jwt = `${Buffer.from(JSON.stringify({ alg: "HS256" })).toString("base64url")}.${Buffer.from(JSON.stringify({ sub: "demo", exp: 4102444800 })).toString("base64url")}.signature`;
+  assert.equal((await runModule(root, findModule(modules, "api/jwt-inspector"), jwt)).status, "completed");
+  assert.equal((await runModule(root, findModule(modules, "password/password-strength"), "Correct-Horse-42!")).status, "completed");
+  const http = await import("node:http");
+  const server = http.createServer((req, res) => {
+    res.setHeader("access-control-allow-origin", "https://example.com");
+    res.end("ok");
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const outcome = await runModule(root, findModule(modules, "web/cors-checker"), `http://127.0.0.1:${server.address().port}/`);
+    assert.equal(outcome.status, "completed");
+  } finally {
+    server.close();
+  }
+});
