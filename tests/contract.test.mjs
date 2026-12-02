@@ -808,3 +808,122 @@ test("wordlist generator mutates base words into a small wordlist", async () => 
   const invalid = await runModule(root, wordlist, "");
   assert.equal(invalid.status, "failed");
 });
+
+test("ansible, trivy, dependency-check wrappers and markdown report are discovered", async () => {
+  const modules = await discoverModules(root);
+  for (const id of ["automation/ansible", "devsecops/trivy", "vuln-management/dependency-check"]) {
+    const found = findModule(modules, id);
+    assert.ok(found, id);
+    assert.equal(found.manifest.kind, "wrapper");
+    assert.ok(found.manifest.external_tools?.length, id);
+  }
+  const report = findModule(modules, "reporting/markdown-report");
+  assert.ok(report);
+  assert.equal(report.manifest.kind, "native");
+});
+
+test("ansible wrapper parses PLAY RECAP from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "ansible-playbook", `#!/bin/sh
+echo "PLAY [Test playbook] ***"
+echo "PLAY RECAP ***"
+echo "localhost                  : ok=3    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0"
+echo "web01                      : ok=2    changed=0    unreachable=0    failed=1    skipped=0    rescued=0    ignored=0"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "automation/ansible"), "site.yml");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /1 failed, 1 changed/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.match(result.summary, /1 failed, 1 changed across 2 hosts/);
+    assert.equal(result.data.hosts[0].host, "localhost");
+    assert.equal(result.data.hosts[0].ok, 3);
+    assert.equal(result.data.hosts[1].failed, 1);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("trivy wrapper parses JSON vulnerabilities from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "trivy", `#!/bin/sh
+echo '{"Results":[{"Target":"package-lock.json","Vulnerabilities":[{"VulnerabilityID":"CVE-2021-44228","Severity":"CRITICAL","PkgName":"log4j-core","InstalledVersion":"2.14.0","Title":"Remote code execution"}]}]}'
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "devsecops/trivy"), ".");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /1 vulnerabilities/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.vulnerabilities[0].cve, "CVE-2021-44228");
+    assert.equal(result.data.vulnerabilities[0].severity, "CRITICAL");
+    assert.equal(result.data.by_severity.CRITICAL, 1);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("dependency-check wrapper parses the JSON report from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "dependency-check", `#!/bin/sh
+outdir=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --out) outdir="$2"; shift 2;;
+    *) shift;;
+  esac
+done
+mkdir -p "$outdir"
+echo '{"dependencies":[{"fileName":"app.jar","vulnerabilities":[{"name":"CVE-2021-44228","severity":"CRITICAL","description":"Remote code execution in Log4j"}]}]}' > "$outdir/dependency-check-report.json"
+echo "Dependency-Check finished"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "vuln-management/dependency-check"), ".");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /1 vulnerabilities/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.vulnerabilities[0].cve, "CVE-2021-44228");
+    assert.equal(result.data.vulnerabilities[0].file, "app.jar");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("markdown report builds a report from a results file", async () => {
+  const { writeFile } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fixture-"));
+  const fixture = path.join(dir, "results.json");
+  await writeFile(fixture, JSON.stringify({
+    events: [
+      { type: "result", summary: "Nmap found 3 open ports.", data: {} },
+      { type: "result", summary: "Nikto found 2 findings.", data: {} },
+      { type: "error", message: "oops" },
+    ],
+  }));
+  const modules = await discoverModules(root);
+  const report = findModule(modules, "reporting/markdown-report");
+  assert.ok(report);
+  const outcome = await runModule(root, report, fixture);
+  assert.equal(outcome.status, "completed");
+  const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+  const result = results.events.find((event) => event.type === "result");
+  assert.equal(result.data.results, 2);
+  assert.equal(result.data.errors, 1);
+  assert.match(result.data.markdown, /# Cantarella Report/);
+  assert.match(result.data.markdown, /Nmap found 3 open ports/);
+  assert.match(result.data.markdown, /Nikto found 2 findings/);
+  assert.match(result.data.markdown, /oops/);
+  const invalid = await runModule(root, report, path.join(dir, "missing.json"));
+  assert.equal(invalid.status, "failed");
+});

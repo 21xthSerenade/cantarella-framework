@@ -1,0 +1,21 @@
+{
+  "category": "vuln-management",
+  "core_api": "^0.1.0",
+  "description": "Scans project dependencies with OWASP Dependency-Check and reports the CVEs found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "dependency-check",
+      "install_hint": "Install OWASP Dependency-Check from your distribution packages or the OWASP releases.",
+      "name": "OWASP Dependency-Check"
+    }
+  ],
+  "id": "vuln-management/dependency-check",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Dependency-Check",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

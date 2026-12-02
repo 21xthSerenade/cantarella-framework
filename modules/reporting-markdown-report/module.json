@@ -1,0 +1,14 @@
+{
+  "category": "reporting",
+  "core_api": "^0.1.0",
+  "description": "Builds a Markdown report from a Cantarella run results file.",
+  "entry": "index.mjs",
+  "id": "reporting/markdown-report",
+  "kind": "native",
+  "maintenance": "active",
+  "name": "Markdown Report",
+  "options": [],
+  "risk": "info",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

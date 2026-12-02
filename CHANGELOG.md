@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.0
+
+- New modules: Ansible playbook runs, Trivy filesystem scans, Markdown report building, and OWASP Dependency-Check scans.
+
 ## 1.7.0
 
 - New modules: JADX APK decompilation, Metasploit module search, Volatility 3 memory analysis, and wordlist generation.

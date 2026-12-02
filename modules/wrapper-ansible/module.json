@@ -1,0 +1,34 @@
+{
+  "category": "automation",
+  "core_api": "^0.1.0",
+  "description": "Runs an Ansible playbook and reports the per-host PLAY RECAP results.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "ansible-playbook",
+      "install_hint": "Install Ansible from your distribution packages or with pipx install ansible-core.",
+      "name": "Ansible"
+    }
+  ],
+  "id": "automation/ansible",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Ansible",
+  "options": [
+    {
+      "default": "",
+      "description": "Inventory file or host list passed with -i, empty means the playbook default.",
+      "name": "inventory",
+      "type": "string"
+    },
+    {
+      "default": "",
+      "description": "Only run tasks with these tags, empty means all tasks.",
+      "name": "tags",
+      "type": "string"
+    }
+  ],
+  "risk": "medium",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

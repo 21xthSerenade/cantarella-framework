@@ -1,0 +1,21 @@
+{
+  "category": "devsecops",
+  "core_api": "^0.1.0",
+  "description": "Scans a filesystem path with Trivy and reports the vulnerabilities found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "trivy",
+      "install_hint": "Install Trivy from your distribution packages or from the aquasecurity releases.",
+      "name": "Trivy"
+    }
+  ],
+  "id": "devsecops/trivy",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Trivy",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}
