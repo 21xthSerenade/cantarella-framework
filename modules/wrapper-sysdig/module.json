@@ -1,0 +1,21 @@
+{
+  "category": "incident-response",
+  "core_api": "^0.1.0",
+  "description": "Captures a short burst of system calls with sysdig and reports the events.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "sysdig",
+      "install_hint": "Install sysdig from your distribution packages.",
+      "name": "sysdig"
+    }
+  ],
+  "id": "incident-response/sysdig",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "sysdig",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

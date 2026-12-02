@@ -1,0 +1,21 @@
+{
+  "category": "recon",
+  "core_api": "^0.1.0",
+  "description": "Enumerates DNS records of a domain with dnsrecon and reports what it found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "dnsrecon",
+      "install_hint": "Install dnsrecon from your distribution packages or with pipx install dnsrecon.",
+      "name": "dnsrecon"
+    }
+  ],
+  "id": "recon/dnsrecon",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "dnsrecon",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

@@ -1,0 +1,21 @@
+{
+  "category": "code-audit",
+  "core_api": "^0.1.0",
+  "description": "Lints a shell script with ShellCheck and reports the warnings.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "shellcheck",
+      "install_hint": "Install ShellCheck from your distribution packages.",
+      "name": "ShellCheck"
+    }
+  ],
+  "id": "code-audit/shellcheck",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "ShellCheck",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

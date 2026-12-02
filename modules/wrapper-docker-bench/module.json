@@ -1,0 +1,21 @@
+{
+  "category": "cloud",
+  "core_api": "^0.1.0",
+  "description": "Runs the Docker Bench for Security and reports the warnings it finds.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "docker-bench-security",
+      "install_hint": "Install Docker Bench for Security from the Docker Bench repository.",
+      "name": "Docker Bench"
+    }
+  ],
+  "id": "cloud/docker-bench",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Docker Bench",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

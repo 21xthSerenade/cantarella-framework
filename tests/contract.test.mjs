@@ -2509,3 +2509,254 @@ test("discovery finds the v1.14.0 modules", async () => {
   }
   assert.ok(modules.length >= 114, `expected at least 114 modules, got ${modules.length}`);
 });
+
+test("wrapper-routersploit reports a vulnerable target", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "rsf.py");
+  await writeFile(fake, "#!/bin/sh\ncat > /dev/null\nprintf '%s\\n' '[*] 192.168.1.1 is vulnerable' '[+] Exploit completed'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "exploitation/routersploit"), "192.168.1.1");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.vulnerable, true);
+    assert.equal(result.data.findings.length, 1);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("api/websocket-checker detects an upgrade", async () => {
+  const http = await import("node:http");
+  const server = http.createServer((request, response) => {
+    response.writeHead(200, { "content-type": "text/plain" });
+    response.end("hello");
+  });
+  server.on("upgrade", (request, socket) => {
+    socket.write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=\r\n\r\n");
+    socket.end();
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const modules = await discoverModules(root);
+    const checker = findModule(modules, "api/websocket-checker");
+    const outcome = await runModule(root, checker, base);
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.websocket, true);
+    assert.equal(result.data.status, 101);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("wrapper-dnsrecon parses DNS records", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "dnsrecon");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' '[*] A example.com 93.184.216.34' '[*] MX example.com mail.example.com' '[*] TXT example.com v=spf1 -all'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "recon/dnsrecon"), "example.com");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.records.length, 3);
+    assert.equal(result.data.records[0].type, "A");
+    assert.equal(result.data.records[1].value, "mail.example.com");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-shellcheck parses the JSON comments", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "shellcheck");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s' '{\"comments\": [{\"line\": 3, \"column\": 1, \"level\": \"warning\", \"code\": \"SC2086\", \"message\": \"Double quote to prevent globbing\"}, {\"line\": 9, \"column\": 5, \"level\": \"error\", \"code\": \"SC2154\", \"message\": \"var is referenced but not assigned\"}]}'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "code-audit/shellcheck"), "/tmp/script.sh");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.total, 2);
+    assert.equal(result.data.by_level.error, 1);
+    assert.equal(result.data.comments[0].code, "SC2086");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-docker-bench counts warnings and passes", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "docker-bench-security");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' '[INFO] 1.1.1 Ensure a separate partition for containers' '[WARN] 1.2.1 Ensure the container host is hardened' '[PASS] 2.1 Ensure network traffic is restricted' '[WARN] 3.1 Ensure the Docker daemon is running as a separate user'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "cloud/docker-bench"), "localhost");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.warnings.length, 2);
+    assert.equal(result.data.passes, 1);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-detect-secrets parses the JSON secrets", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "detect-secrets");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s' '{\"results\": {\"config.py\": [{\"type\": \"AWS Access Key\", \"hashed_secret\": \"abc123\", \"line_number\": 4}], \"app.py\": [{\"type\": \"Private Key\", \"hashed_secret\": \"def456\", \"line_number\": 12}]}}'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "devsecops/detect-secrets"), "/tmp/app");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.total, 2);
+    assert.equal(result.data.secrets[0].type, "AWS Access Key");
+    assert.equal(result.data.secrets[1].file, "app.py");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-file-type reports the file description", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "file");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' 'PNG image data, 100 x 100, 8-bit/color RGB'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "forensics/file-type"), "/tmp/image.png");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.type, "PNG image data, 100 x 100, 8-bit/color RGB");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-sysdig captures events", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "sysdig");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' 'sshd open' 'nginx read'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "incident-response/sysdig"), "localhost");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.events.length, 2);
+    assert.equal(result.data.events[0], "sshd open");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-crunch generates words", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "crunch");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' 'a' 'b' 'c' 'aa' 'ab'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "password/crunch"), "abc");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.words, 5);
+    assert.deepEqual(result.data.sample, ["a", "b", "c", "aa", "ab"]);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-snmpwalk parses OID entries", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "snmpwalk");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' 'SNMPv2-MIB::sysDescr.0 = STRING: Linux router 5.10' 'SNMPv2-MIB::sysName.0 = STRING: router-01'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "network/snmpwalk"), "192.168.1.1");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.entries.length, 2);
+    assert.equal(result.data.entries[0].oid, "SNMPv2-MIB::sysDescr.0");
+    assert.equal(result.data.entries[1].value, "router-01");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("discovery finds the v1.15.0 modules", async () => {
+  const modules = await discoverModules(root);
+  for (const id of ["exploitation/routersploit", "recon/dnsrecon", "code-audit/shellcheck", "cloud/docker-bench", "devsecops/detect-secrets", "forensics/file-type", "incident-response/sysdig", "password/crunch", "network/snmpwalk"]) {
+    const found = findModule(modules, id);
+    assert.ok(found, id);
+    assert.equal(found.manifest.kind, "wrapper");
+  }
+  for (const id of ["api/websocket-checker"]) {
+    const found = findModule(modules, id);
+    assert.ok(found, id);
+    assert.equal(found.manifest.kind, "native");
+  }
+  assert.ok(modules.length >= 124, `expected at least 124 modules, got ${modules.length}`);
+});

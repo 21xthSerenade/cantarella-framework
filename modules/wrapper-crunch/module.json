@@ -1,0 +1,34 @@
+{
+  "category": "password",
+  "core_api": "^0.1.0",
+  "description": "Generates a wordlist with crunch and reports the words it produced.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "crunch",
+      "install_hint": "Install crunch from your distribution packages.",
+      "name": "crunch"
+    }
+  ],
+  "id": "password/crunch",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "crunch",
+  "options": [
+    {
+      "default": "1",
+      "description": "Minimum word length.",
+      "name": "min",
+      "type": "string"
+    },
+    {
+      "default": "3",
+      "description": "Maximum word length.",
+      "name": "max",
+      "type": "string"
+    }
+  ],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

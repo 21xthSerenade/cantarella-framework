@@ -1,0 +1,28 @@
+{
+  "category": "network",
+  "core_api": "^0.1.0",
+  "description": "Walks an SNMP agent with snmpwalk and reports the entries it returns.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "snmpwalk",
+      "install_hint": "Install snmpwalk from your distribution packages (net-snmp).",
+      "name": "snmpwalk"
+    }
+  ],
+  "id": "network/snmpwalk",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "snmpwalk",
+  "options": [
+    {
+      "default": "public",
+      "description": "SNMP community string to use.",
+      "name": "community",
+      "type": "string"
+    }
+  ],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

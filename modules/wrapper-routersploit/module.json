@@ -1,0 +1,28 @@
+{
+  "category": "exploitation",
+  "core_api": "^0.1.0",
+  "description": "Runs a RouterSploit module against a target and reports whether it is vulnerable.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "rsf.py",
+      "install_hint": "Install RouterSploit from your distribution packages or with pipx install routersploit.",
+      "name": "RouterSploit"
+    }
+  ],
+  "id": "exploitation/routersploit",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "RouterSploit",
+  "options": [
+    {
+      "default": "exploits/routers/dlink/dir_645_unauth_rce",
+      "description": "RouterSploit module to run.",
+      "name": "module",
+      "type": "string"
+    }
+  ],
+  "risk": "high",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

@@ -1,0 +1,14 @@
+{
+  "category": "api",
+  "core_api": "^0.1.0",
+  "description": "Checks whether an endpoint accepts a WebSocket upgrade and reports the result.",
+  "entry": "index.mjs",
+  "id": "api/websocket-checker",
+  "kind": "native",
+  "maintenance": "active",
+  "name": "WebSocket Checker",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

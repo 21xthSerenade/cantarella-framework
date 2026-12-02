@@ -1,0 +1,21 @@
+{
+  "category": "forensics",
+  "core_api": "^0.1.0",
+  "description": "Identifies a file type with the file command and reports its description.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "file",
+      "install_hint": "Install file from your distribution packages.",
+      "name": "file"
+    }
+  ],
+  "id": "forensics/file-type",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "File Type",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

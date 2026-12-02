@@ -1,0 +1,21 @@
+{
+  "category": "devsecops",
+  "core_api": "^0.1.0",
+  "description": "Scans a directory for leaked secrets with detect-secrets and reports what it found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "detect-secrets",
+      "install_hint": "Install detect-secrets from your distribution packages or with pipx install detect-secrets.",
+      "name": "detect-secrets"
+    }
+  ],
+  "id": "devsecops/detect-secrets",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "detect-secrets",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}
