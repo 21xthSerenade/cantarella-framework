@@ -1,0 +1,34 @@
+{
+  "category": "password",
+  "core_api": "^0.1.0",
+  "description": "Cracks password hashes with Hashcat and reports how many were recovered.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "hashcat",
+      "install_hint": "Install Hashcat from your distribution packages.",
+      "name": "Hashcat"
+    }
+  ],
+  "id": "password/hashcat",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Hashcat",
+  "options": [
+    {
+      "default": 0,
+      "description": "Hashcat hash mode, for example 0 for MD5 or 1000 for NTLM.",
+      "name": "mode",
+      "type": "number"
+    },
+    {
+      "default": "/usr/share/wordlists/rockyou.txt",
+      "description": "Wordlist of passwords to try.",
+      "name": "wordlist",
+      "type": "string"
+    }
+  ],
+  "risk": "high",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

@@ -380,6 +380,268 @@ echo '{"templateID":"ssl/expired-ssl","info":{"name":"Expired SSL","severity":"h
   }
 });
 
+test("v1.10.0 modules are discovered", async () => {
+  const modules = await discoverModules(root);
+  for (const id of ["web/waf-detector", "recon/subfinder", "password/hashcat", "blue-team/clamscan", "devsecops/gitleaks", "mobile/apktool", "bug-bounty/waybackurls"]) {
+    const found = findModule(modules, id);
+    assert.ok(found, id);
+    assert.equal(found.manifest.kind, "wrapper");
+    assert.ok(found.manifest.external_tools?.length, id);
+  }
+  for (const id of ["forensics/strings-extractor", "lab/base64-tool", "vuln-management/nessus-import"]) {
+    const found = findModule(modules, id);
+    assert.ok(found, id);
+    assert.equal(found.manifest.kind, "native");
+  }
+});
+
+test("waf-detector wrapper parses the WAF name from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "wafw00f", `#!/bin/sh
+echo "The site https://example.com is behind Cloudflare (Cloudflare Inc.) WAF."
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "web/waf-detector"), "https://example.com");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.detected, true);
+    assert.match(result.data.waf, /Cloudflare/);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("subfinder wrapper parses subdomains from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "subfinder", `#!/bin/sh
+echo "www.example.com"
+echo "api.example.com"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "recon/subfinder"), "example.com");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /2 subdomains/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.deepEqual(result.data.subdomains, ["www.example.com", "api.example.com"]);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("hashcat wrapper parses recovered counts from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "hashcat", `#!/bin/sh
+echo "Session.Name...: hashcat"
+echo "Status.........: Cracked"
+echo "Recovered......: 1/2 (50.00%) Digests"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "password/hashcat"), "hashes.txt");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.cracked, 1);
+    assert.equal(result.data.total, 2);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("clamscan wrapper parses infected files from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "clamscan", `#!/bin/sh
+echo "/tmp/eicar.txt: Eicar-Test-Signature FOUND"
+echo "----------- SCAN SUMMARY -----------"
+echo "Infected files: 1"
+exit 1
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "blue-team/clamscan"), "/tmp");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /1 infected files/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.infected[0].file, "/tmp/eicar.txt");
+    assert.equal(result.data.infected[0].signature, "Eicar-Test-Signature");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("strings extractor pulls printable strings from a fixture file", async () => {
+  const { writeFile } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fixture-"));
+  const fixture = path.join(dir, "sample.bin");
+  await writeFile(fixture, Buffer.from([0x68, 0x65, 0x6c, 0x6c, 0x6f, 0x00, 0x01, 0x77, 0x6f, 0x72, 0x6c, 0x64, 0x00, 0x74, 0x65, 0x73, 0x74, 0x31, 0x32, 0x33, 0x00, 0x61, 0x62, 0x00]));
+  const modules = await discoverModules(root);
+  const strings = findModule(modules, "forensics/strings-extractor");
+  assert.ok(strings);
+  const outcome = await runModule(root, strings, fixture);
+  assert.equal(outcome.status, "completed");
+  const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+  const result = results.events.find((event) => event.type === "result");
+  assert.equal(result.data.count, 3);
+  assert.deepEqual(result.data.strings, ["hello", "world", "test123"]);
+  const invalid = await runModule(root, strings, path.join(dir, "missing.bin"));
+  assert.equal(invalid.status, "failed");
+});
+
+test("base64 tool encodes and decodes in base64, hex, and url formats", async () => {
+  const modules = await discoverModules(root);
+  const tool = findModule(modules, "lab/base64-tool");
+  assert.ok(tool);
+  const cases = [
+    ["hello", {}, "aGVsbG8="],
+    ["aGVsbG8=", { operation: "decode" }, "hello"],
+    ["hello", { format: "hex" }, "68656c6c6f"],
+    ["68656c6c6f", { operation: "decode", format: "hex" }, "hello"],
+    ["a b", { format: "url" }, "a%20b"],
+    ["a%20b", { operation: "decode", format: "url" }, "a b"],
+  ];
+  for (const [input, options, expected] of cases) {
+    const outcome = await runModule(root, tool, input, options);
+    assert.equal(outcome.status, "completed", `${input} ${JSON.stringify(options)}`);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.output, expected, `${input} ${JSON.stringify(options)}`);
+  }
+  const invalid = await runModule(root, tool, "hello", { operation: "scramble" });
+  assert.equal(invalid.status, "failed");
+});
+
+test("gitleaks wrapper parses the JSON report from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "gitleaks", `#!/bin/sh
+outpath=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --report-path) outpath="$2"; shift 2;;
+    *) shift;;
+  esac
+done
+mkdir -p "$(dirname "$outpath")"
+echo '[{"RuleID":"aws-access-token","Description":"AWS Access Token","Secret":"AKIAIOSFODNN7EXAMPLE","File":"config.py","StartLine":4}]' > "$outpath"
+exit 1
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "devsecops/gitleaks"), "repo");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /1 secrets/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.findings[0].rule, "aws-access-token");
+    assert.equal(result.data.findings[0].file, "config.py");
+    assert.equal(result.data.findings[0].line, 4);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("nessus import parses hosts and findings from a fixture file", async () => {
+  const { writeFile } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fixture-"));
+  const fixture = path.join(dir, "scan.nessus");
+  await writeFile(fixture, `<?xml version="1.0" ?>
+<NessusClientData_v2>
+<Report name="test">
+<ReportHost name="192.168.1.10">
+<ReportItem port="443" pluginID="12345" severity="4" pluginName="Critical Finding"><description>bad</description></ReportItem>
+<ReportItem port="80" pluginID="12346" severity="2" pluginName="Medium Finding"><description>meh</description></ReportItem>
+</ReportHost>
+<ReportHost name="192.168.1.11">
+<ReportItem port="22" pluginID="12347" severity="0" pluginName="Info Finding"><description>info</description></ReportItem>
+</ReportHost>
+</Report>
+</NessusClientData_v2>
+`);
+  const modules = await discoverModules(root);
+  const nessus = findModule(modules, "vuln-management/nessus-import");
+  assert.ok(nessus);
+  const outcome = await runModule(root, nessus, fixture);
+  assert.equal(outcome.status, "completed");
+  const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+  const result = results.events.find((event) => event.type === "result");
+  assert.equal(result.data.total, 3);
+  assert.deepEqual(result.data.hosts, ["192.168.1.10", "192.168.1.11"]);
+  assert.equal(result.data.by_severity.critical, 1);
+  assert.equal(result.data.by_severity.medium, 1);
+  assert.equal(result.data.by_severity.info, 1);
+  assert.equal(result.data.findings[0].plugin_id, "12345");
+  const invalid = await runModule(root, nessus, path.join(dir, "missing.nessus"));
+  assert.equal(invalid.status, "failed");
+});
+
+test("apktool wrapper counts decoded files from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "apktool", `#!/bin/sh
+outdir=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -o) outdir="$2"; shift 2;;
+    *) shift;;
+  esac
+done
+mkdir -p "$outdir/res"
+printf '<manifest/>' > "$outdir/AndroidManifest.xml"
+printf 'x' > "$outdir/res/values.xml"
+printf 'x' > "$outdir/classes.dex"
+echo "I: Using Apktool"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "mobile/apktool"), "app.apk");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /3 files/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.files, 3);
+    assert.equal(result.data.manifest, true);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("waybackurls wrapper parses archived URLs from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "waybackurls", `#!/bin/sh
+echo "https://example.com/"
+echo "https://example.com/admin"
+echo "https://example.com/login.php"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "bug-bounty/waybackurls"), "example.com");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /3 archived URLs/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.deepEqual(result.data.urls, ["https://example.com/", "https://example.com/admin", "https://example.com/login.php"]);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
 test("sherlock wrapper parses found accounts from a fake binary", async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
   await writeFakeBinary(dir, "sherlock", `#!/bin/sh

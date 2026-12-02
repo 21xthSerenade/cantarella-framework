@@ -1,6 +1,6 @@
 {
   "name": "@cantarella/cli",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "The canta command line interface.",
   "type": "module",
   "main": "dist/index.js",

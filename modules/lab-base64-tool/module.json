@@ -1,0 +1,27 @@
+{
+  "category": "lab",
+  "core_api": "^0.1.0",
+  "description": "Encodes and decodes text in base64, hex, and URL formats.",
+  "entry": "index.mjs",
+  "id": "lab/base64-tool",
+  "kind": "native",
+  "maintenance": "active",
+  "name": "Base64 Tool",
+  "options": [
+    {
+      "default": "encode",
+      "description": "Operation to perform: encode or decode.",
+      "name": "operation",
+      "type": "string"
+    },
+    {
+      "default": "base64",
+      "description": "Format to use: base64, hex, or url.",
+      "name": "format",
+      "type": "string"
+    }
+  ],
+  "risk": "info",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

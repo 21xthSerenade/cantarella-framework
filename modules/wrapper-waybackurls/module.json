@@ -1,0 +1,21 @@
+{
+  "category": "bug-bounty",
+  "core_api": "^0.1.0",
+  "description": "Lists archived URLs for a domain from the Wayback Machine with waybackurls.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "waybackurls",
+      "install_hint": "Install waybackurls with go install github.com/tomnomnom/waybackurls@latest.",
+      "name": "waybackurls"
+    }
+  ],
+  "id": "bug-bounty/waybackurls",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "waybackurls",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

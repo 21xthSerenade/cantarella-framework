@@ -1,0 +1,21 @@
+{
+  "category": "blue-team",
+  "core_api": "^0.1.0",
+  "description": "Scans files for malware with ClamAV and reports the infected files found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "clamscan",
+      "install_hint": "Install ClamAV from your distribution packages.",
+      "name": "ClamAV"
+    }
+  ],
+  "id": "blue-team/clamscan",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "ClamAV Scan",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

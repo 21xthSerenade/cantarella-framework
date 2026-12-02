@@ -1,0 +1,21 @@
+{
+  "category": "devsecops",
+  "core_api": "^0.1.0",
+  "description": "Scans a repository for leaked secrets with Gitleaks and reports the findings.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "gitleaks",
+      "install_hint": "Install Gitleaks from your distribution packages or the Gitleaks releases.",
+      "name": "Gitleaks"
+    }
+  ],
+  "id": "devsecops/gitleaks",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Gitleaks",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

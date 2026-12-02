@@ -1,0 +1,21 @@
+{
+  "category": "mobile",
+  "core_api": "^0.1.0",
+  "description": "Decodes an Android APK with Apktool and reports the files it contains.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "apktool",
+      "install_hint": "Install Apktool from your distribution packages or from the Apktool releases.",
+      "name": "Apktool"
+    }
+  ],
+  "id": "mobile/apktool",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Apktool",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

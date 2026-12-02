@@ -1,0 +1,21 @@
+{
+  "category": "web",
+  "core_api": "^0.1.0",
+  "description": "Detects the web application firewall in front of a site with wafw00f.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "wafw00f",
+      "install_hint": "Install wafw00f from your distribution packages or with pipx install wafw00f.",
+      "name": "wafw00f"
+    }
+  ],
+  "id": "web/waf-detector",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "WAF Detector",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

@@ -1,0 +1,21 @@
+{
+  "category": "forensics",
+  "core_api": "^0.1.0",
+  "description": "Extracts printable strings from a binary file for forensic triage.",
+  "entry": "index.mjs",
+  "id": "forensics/strings-extractor",
+  "kind": "native",
+  "maintenance": "active",
+  "name": "Strings Extractor",
+  "options": [
+    {
+      "default": 4,
+      "description": "Minimum length of a string to report.",
+      "name": "min",
+      "type": "number"
+    }
+  ],
+  "risk": "info",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

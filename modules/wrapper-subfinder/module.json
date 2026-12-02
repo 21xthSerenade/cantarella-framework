@@ -1,0 +1,21 @@
+{
+  "category": "recon",
+  "core_api": "^0.1.0",
+  "description": "Enumerates subdomains for a domain with Subfinder and reports the subdomains found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "subfinder",
+      "install_hint": "Install Subfinder from your distribution packages or the ProjectDiscovery releases.",
+      "name": "Subfinder"
+    }
+  ],
+  "id": "recon/subfinder",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Subfinder",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.0
+
+- New modules: wafw00f WAF detection, Subfinder subdomain enumeration, Hashcat hash cracking, ClamAV malware scans, printable strings extraction, base64/hex/URL conversion, Gitleaks secret scanning, Nessus import, Apktool APK decoding, and waybackurls archived URL listing.
+
 ## 1.9.0
 
 - New modules: WPScan WordPress scans, Amass subdomain enumeration, Hydra credential testing, Binwalk firmware analysis, theHarvester OSINT gathering, Masscan fast port scans, Bandit Python audits, John the Ripper hash cracking, dirsearch path brute forcing, and Checkov infrastructure-as-code scans.
