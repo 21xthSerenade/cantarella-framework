@@ -2,7 +2,7 @@
 
 Cantarella is a modular security framework with a clean interactive CLI and a local GUI. The core manages modules, targets, runs, results, and reports. Modules do the actual work, either as native modules or as wrappers around mature external tools.
 
-> Phase 5 public-release preparation: the npm package is installable globally as `canta`, with install/security documentation and a changelog. Publishing to npm and choosing a license are the remaining release steps.
+> Phase 5 public-release preparation: the npm package is installable globally as `canta`, with install/security documentation and a changelog. Publishing to npm is the remaining release step.
 
 ## Quick start
 
@@ -67,3 +67,7 @@ tests/
 ## Safety
 
 Use Cantarella only on systems you own or are authorized to test. Risky branches carry an informative risk label in the CLI and GUI.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).

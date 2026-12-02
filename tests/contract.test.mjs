@@ -88,6 +88,20 @@ test("gui server serves status and runs hello", async () => {
     }
     assert.equal(job.status, "completed");
     assert.match(job.summary, /example\.com/);
+
+    const crossOrigin = await fetch(`${base}/api/run`, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: "https://evil.example" },
+      body: JSON.stringify({ module_id: "hello", target: "example.com", options: {} }),
+    });
+    assert.equal(crossOrigin.status, 403);
+
+    const simpleRequest = await fetch(`${base}/api/run`, {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: JSON.stringify({ module_id: "hello", target: "example.com", options: {} }),
+    });
+    assert.equal(simpleRequest.status, 415);
   } finally {
     server.close();
   }

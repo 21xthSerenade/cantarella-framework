@@ -33,11 +33,52 @@ function sendJson(response: http.ServerResponse, status: number, value: unknown)
   response.end(JSON.stringify(value));
 }
 
+const LOCAL_HOSTNAMES = new Set(["127.0.0.1", "localhost", "[::1]"]);
+
+function hostnameOf(value: string): string | null {
+  try {
+    return new URL(`http://${value}`).hostname;
+  } catch {
+    return null;
+  }
+}
+
+// The GUI can run modules, so binding to loopback is not enough on its own:
+// a page the user visits could POST to 127.0.0.1, and DNS rebinding could
+// make a foreign hostname resolve here. Reject non-local Host headers,
+// cross-origin requests, and non-JSON run requests (which also forces a
+// CORS preflight that this server never approves).
+function isLocalRequest(request: http.IncomingMessage): boolean {
+  const host = request.headers.host;
+  if (!host || !LOCAL_HOSTNAMES.has(hostnameOf(host) ?? "")) return false;
+
+  const origin = request.headers.origin;
+  if (origin) {
+    let originHostname: string | null = null;
+    try {
+      originHostname = new URL(origin).hostname;
+    } catch {
+      return false;
+    }
+    if (!LOCAL_HOSTNAMES.has(originHostname)) return false;
+  }
+
+  const fetchSite = request.headers["sec-fetch-site"];
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") return false;
+
+  return true;
+}
+
 export function createGuiServer(root: string): http.Server {
   const jobs = new Map<string, Job>();
 
   return http.createServer(async (request, response) => {
     try {
+      if (!isLocalRequest(request)) {
+        sendJson(response, 403, { error: "Forbidden: local GUI requests only." });
+        return;
+      }
+
       const url = new URL(request.url ?? "/", "http://127.0.0.1");
 
       if (request.method === "GET" && url.pathname === "/") {
@@ -72,6 +113,10 @@ export function createGuiServer(root: string): http.Server {
       }
 
       if (request.method === "POST" && url.pathname === "/api/run") {
+        if (!(request.headers["content-type"] ?? "").startsWith("application/json")) {
+          sendJson(response, 415, { error: "Expected application/json." });
+          return;
+        }
         const chunks: Buffer[] = [];
         for await (const chunk of request) chunks.push(chunk as Buffer);
         const body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");

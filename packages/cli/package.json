@@ -4,5 +4,6 @@
   "description": "The canta command line interface.",
   "type": "module",
   "main": "dist/index.js",
-  "types": "dist/index.d.ts"
+  "types": "dist/index.d.ts",
+  "license": "Apache-2.0"
 }
