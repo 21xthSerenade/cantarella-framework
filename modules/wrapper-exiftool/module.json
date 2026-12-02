@@ -1,0 +1,21 @@
+{
+  "category": "forensics",
+  "core_api": "^0.1.0",
+  "description": "Reads file metadata with ExifTool and reports the tags found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "exiftool",
+      "install_hint": "Install exiftool from your distribution packages.",
+      "name": "ExifTool"
+    }
+  ],
+  "id": "forensics/exiftool",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "ExifTool",
+  "options": [],
+  "risk": "info",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

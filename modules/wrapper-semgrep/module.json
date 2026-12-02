@@ -1,0 +1,21 @@
+{
+  "category": "code-audit",
+  "core_api": "^0.1.0",
+  "description": "Runs Semgrep static analysis against a target path and reports findings.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "semgrep",
+      "install_hint": "Install semgrep from your distribution packages or with pipx install semgrep.",
+      "name": "Semgrep"
+    }
+  ],
+  "id": "code-audit/semgrep",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Semgrep",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

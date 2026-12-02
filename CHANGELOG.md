@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.0
+
+- New modules: Lynis system audit, Semgrep static analysis, ExifTool metadata reader, and CVSS 3.1 base score calculator.
+
 ## 1.4.0
 
 - New modules: Nuclei template scanning, Sherlock username search, httpx live host probing, and CISA KEV and EPSS vulnerability lookup.

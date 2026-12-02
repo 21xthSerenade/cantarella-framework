@@ -1,0 +1,21 @@
+{
+  "category": "blue-team",
+  "core_api": "^0.1.0",
+  "description": "Runs a Lynis system audit and reports warnings and suggestions.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "lynis",
+      "install_hint": "Install lynis from your distribution packages.",
+      "name": "Lynis"
+    }
+  ],
+  "id": "blue-team/lynis",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Lynis",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

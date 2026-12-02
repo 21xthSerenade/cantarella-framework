@@ -479,3 +479,111 @@ test("kev lookup checks CISA KEV and EPSS through local stubs", async () => {
     server.close();
   }
 });
+
+test("lynis, semgrep, exiftool wrappers and cvss calculator are discovered", async () => {
+  const modules = await discoverModules(root);
+  for (const id of ["blue-team/lynis", "code-audit/semgrep", "forensics/exiftool"]) {
+    const found = findModule(modules, id);
+    assert.ok(found, id);
+    assert.equal(found.manifest.kind, "wrapper");
+    assert.ok(found.manifest.external_tools?.length, id);
+  }
+  const cvss = findModule(modules, "bug-bounty/cvss-calculator");
+  assert.ok(cvss);
+  assert.equal(cvss.manifest.kind, "native");
+});
+
+test("lynis wrapper parses warnings and suggestions from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "lynis", `#!/bin/sh
+echo "[ OK ] Test passed"
+echo "[ WARNING ] Test warning one"
+echo "[ SUGGESTION ] Test suggestion one"
+echo "[ WARNING ] Test warning two"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "blue-team/lynis"), "localhost");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /3 findings/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.match(result.summary, /2 warnings and 1 suggestions/);
+    assert.equal(result.data.warnings, 2);
+    assert.equal(result.data.suggestions, 1);
+    assert.equal(result.data.findings[0].level, "warning");
+    assert.equal(result.data.findings[0].text, "Test warning one");
+    assert.equal(result.data.findings[1].level, "suggestion");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("semgrep wrapper parses JSON findings from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "semgrep", `#!/bin/sh
+echo '{"results":[{"check_id":"test.rule","path":"src/app.js","start":{"line":12},"extra":{"message":"Test finding","severity":"ERROR"}}],"errors":[]}'
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "code-audit/semgrep"), ".");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /1 findings/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.findings[0].check_id, "test.rule");
+    assert.equal(result.data.findings[0].line, 12);
+    assert.equal(result.data.findings[0].severity, "ERROR");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("exiftool wrapper parses JSON tags from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "exiftool", `#!/bin/sh
+echo '[{"SourceFile":"photo.jpg","FileName":"photo.jpg","MIMEType":"image/jpeg","ImageWidth":800}]'
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "forensics/exiftool"), "photo.jpg");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /3 tags/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.source_file, "photo.jpg");
+    assert.equal(result.data.tags.MIMEType, "image/jpeg");
+    assert.equal(result.data.tags.ImageWidth, 800);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("cvss calculator scores known vectors", async () => {
+  const modules = await discoverModules(root);
+  const cvss = findModule(modules, "bug-bounty/cvss-calculator");
+  assert.ok(cvss);
+  const cases = [
+    ["CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", 9.8, "Critical"],
+    ["CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H", 10.0, "Critical"],
+    ["CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H", 8.8, "High"],
+    ["CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N", 6.1, "Medium"],
+    ["CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N", 0.0, "None"],
+  ];
+  for (const [vector, score, severity] of cases) {
+    const outcome = await runModule(root, cvss, vector);
+    assert.equal(outcome.status, "completed", vector);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.base_score, score, vector);
+    assert.equal(result.data.severity, severity, vector);
+  }
+  const invalid = await runModule(root, cvss, "not-a-vector");
+  assert.equal(invalid.status, "failed");
+});
