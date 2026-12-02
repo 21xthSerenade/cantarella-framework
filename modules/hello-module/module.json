@@ -1,0 +1,1 @@
+{"category":"lab","core_api":"^0.1.0","description":"Example module that proves the manifest and JSON contract.","entry":"index.mjs","id":"hello","kind":"native","maintenance":"active","name":"Hello Module","options":[],"risk":"info","schema_version":1,"version":"0.1.0"}

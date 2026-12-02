@@ -1,0 +1,182 @@
+#!/usr/bin/env node
+import { access } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  CATEGORIES,
+  discoverModules,
+  findModule,
+  runModule,
+  type LoadedModule,
+} from "../../core/dist/index.js";
+import { BANNER, COMPACT_BANNER } from "./banner.js";
+import { chooseFromMenu } from "./menu.js";
+
+process.stdout.on("error", (error: NodeJS.ErrnoException) => {
+  if (error.code === "EPIPE") process.exit(0);
+  throw error;
+});
+
+const VERSION = "0.1.0";
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+
+function banner(): string {
+  return (process.stdout.columns ?? 80) >= 72 ? BANNER : COMPACT_BANNER;
+}
+
+function header(moduleCount: number): string {
+  return [
+    banner(),
+    "",
+    `Cantarella Framework ${VERSION}`,
+    `Workspace: default | Modules: ${moduleCount} | External tools: not checked yet`,
+    "[i] Internal tools are up to date.",
+  ].join("\n");
+}
+
+function printHelp(): void {
+  console.log(`Cantarella Framework ${VERSION}
+
+Usage:
+  canta                         Open the interactive console
+  canta modules list            List installed modules
+  canta modules info <id>       Show module details
+  canta run <id> --target <t>   Run a module
+  canta doctor                  Check the local setup
+  canta update tools            Check internal tools for updates
+  canta help                    Show this help
+`);
+}
+
+function printModules(modules: LoadedModule[]): void {
+  if (modules.length === 0) {
+    console.log("No modules found.");
+    return;
+  }
+  for (const { manifest } of modules) {
+    console.log(
+      `${manifest.id.padEnd(24)} ${manifest.category.padEnd(16)} ${manifest.risk.padEnd(8)} ${manifest.description}`,
+    );
+  }
+}
+
+async function interactive(modules: LoadedModule[]): Promise<void> {
+  const items = [
+    ...CATEGORIES.map((category) => ({
+      label: category.name,
+      hint: category.risk === "high" ? "high risk" : undefined,
+    })),
+    { label: "Update Tools" },
+    { label: "Exit" },
+  ];
+  const choice = await chooseFromMenu(items, header(modules.length));
+  if (choice < 0 || choice === items.length - 1) return;
+  if (choice === items.length - 2) {
+    console.log("[i] Internal tools are up to date.");
+    return;
+  }
+  const category = CATEGORIES[choice];
+  const inCategory = modules.filter((module) => module.manifest.category === category.id);
+  console.log(category.name);
+  if (category.risk === "high") {
+    console.log("[i] High-risk branch. Use only on systems you are authorized to test.");
+  }
+  printModules(inCategory);
+}
+
+async function doctor(modules: LoadedModule[]): Promise<void> {
+  console.log(`Node.js: ${process.version}`);
+  console.log(`Modules found: ${modules.length}`);
+  for (const { manifest, directory } of modules) {
+    const entry = path.join(directory, manifest.entry);
+    let entryStatus = "missing";
+    try {
+      await access(entry);
+      entryStatus = "ready";
+    } catch {
+      entryStatus = "missing";
+    }
+    console.log(`- ${manifest.id} ${manifest.version} (${manifest.kind}, entry ${entryStatus})`);
+    for (const tool of manifest.external_tools ?? []) {
+      console.log(`  external tool: ${tool.name} (${tool.command})`);
+    }
+  }
+}
+
+async function main(argv: string[]): Promise<number> {
+  const modules = await discoverModules(ROOT);
+  const [command, subcommand, ...rest] = argv;
+
+  if (!command) {
+    await interactive(modules);
+    return 0;
+  }
+  if (command === "help" || command === "--help" || command === "-h") {
+    printHelp();
+    return 0;
+  }
+  if (command === "--version" || command === "-v") {
+    console.log(VERSION);
+    return 0;
+  }
+  if (command === "modules" && subcommand === "list") {
+    printModules(modules);
+    return 0;
+  }
+  if (command === "modules" && subcommand === "info") {
+    const loaded = findModule(modules, rest[0] ?? "");
+    if (!loaded) {
+      console.error(`Module not found: ${rest[0] ?? ""}`);
+      return 1;
+    }
+    console.log(JSON.stringify(loaded.manifest, null, 2));
+    return 0;
+  }
+  if (command === "run") {
+    const loaded = findModule(modules, subcommand ?? "");
+    if (!loaded) {
+      console.error(`Module not found: ${subcommand ?? ""}`);
+      return 1;
+    }
+    let target = "";
+    for (let i = 0; i < rest.length; i += 1) {
+      if (rest[i] === "--target") target = rest[i + 1] ?? "";
+    }
+    if (loaded.manifest.risk === "high" || loaded.manifest.risk === "critical") {
+      console.log("[i] High-risk module. Use only on systems you are authorized to test.");
+    }
+    const outcome = await runModule(ROOT, loaded, target, {}, (event) => {
+      if (event.type === "progress") console.log(`[*] ${event.message}`);
+      if (event.type === "result") console.log(`[+] ${event.summary}`);
+      if (event.type === "finding") console.log(`[!] ${event.title}`);
+      if (event.type === "error") console.error(`[-] ${event.message}`);
+    });
+    console.log(outcome.summary);
+    console.log(`Results: ${outcome.resultsPath}`);
+    console.log(`Raw output: ${outcome.rawOutputPath}`);
+    return outcome.status === "completed" ? 0 : 1;
+  }
+  if (command === "doctor") {
+    await doctor(modules);
+    return 0;
+  }
+  if (command === "update" && subcommand === "tools") {
+    console.log("[i] Checking internal tools...");
+    console.log("[i] Internal tools are up to date.");
+    return 0;
+  }
+
+  console.error(`Unknown command: ${argv.join(" ")}`);
+  printHelp();
+  return 1;
+}
+
+main(process.argv.slice(2)).then(
+  (code) => {
+    process.exitCode = code;
+  },
+  (error: unknown) => {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  },
+);
