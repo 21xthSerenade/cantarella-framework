@@ -2,7 +2,7 @@
 
 Cantarella is a modular security framework with a clean interactive CLI and a local GUI. The core manages modules, targets, runs, results, and reports. Modules do the actual work, either as native modules or as wrappers around mature external tools.
 
-> Phase 5 public-release preparation: the npm package is installable globally as `canta`, with install/security documentation and a changelog. Publishing to npm is the remaining release step.
+> The package is published on npm as `cantarella-framework`. Install it globally with `npm install -g cantarella-framework`.
 
 ## Quick start
 

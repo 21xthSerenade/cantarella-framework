@@ -1,0 +1,14 @@
+{
+  "category": "threat-intel",
+  "core_api": "^0.1.0",
+  "description": "Checks a CVE ID against the CISA Known Exploited Vulnerabilities catalog and its EPSS score.",
+  "entry": "index.mjs",
+  "id": "threat-intel/kev-lookup",
+  "kind": "native",
+  "maintenance": "active",
+  "name": "KEV Lookup",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

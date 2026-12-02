@@ -1,0 +1,21 @@
+{
+  "category": "web",
+  "core_api": "^0.1.0",
+  "description": "Runs Nuclei template scanning against a target URL and reports matched templates.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "nuclei",
+      "install_hint": "Install nuclei from your distribution packages or with Go.",
+      "name": "Nuclei"
+    }
+  ],
+  "id": "web/nuclei",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Nuclei",
+  "options": [],
+  "risk": "medium",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

@@ -337,3 +337,145 @@ test("ffuf, nikto, whatweb, and sqlmap wrappers are discovered with external too
     assert.ok(found.manifest.external_tools?.length, id);
   }
 });
+
+test("nuclei, sherlock, httpx wrappers and kev lookup are discovered", async () => {
+  const modules = await discoverModules(root);
+  for (const id of ["web/nuclei", "osint/sherlock", "recon/httpx"]) {
+    const found = findModule(modules, id);
+    assert.ok(found, id);
+    assert.equal(found.manifest.kind, "wrapper");
+    assert.ok(found.manifest.external_tools?.length, id);
+  }
+  const kev = findModule(modules, "threat-intel/kev-lookup");
+  assert.ok(kev);
+  assert.equal(kev.manifest.kind, "native");
+});
+
+async function writeFakeBinary(dir, name, script) {
+  const { writeFile, chmod } = await import("node:fs/promises");
+  const file = path.join(dir, name);
+  await writeFile(file, script, { mode: 0o755 });
+  await chmod(file, 0o755);
+}
+
+test("nuclei wrapper parses JSONL findings from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "nuclei", `#!/bin/sh
+echo '{"templateID":"http/missing-security-headers","info":{"name":"Missing Security Headers","severity":"info"},"host":"http://127.0.0.1:8080","matched-at":"2026-12-02T00:00:00Z"}'
+echo '{"templateID":"ssl/expired-ssl","info":{"name":"Expired SSL","severity":"high"},"host":"http://127.0.0.1:8080","matched-at":"2026-12-02T00:00:01Z"}'
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "web/nuclei"), "http://127.0.0.1:8080");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /2 templates matched/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.findings[0].template_id, "http/missing-security-headers");
+    assert.equal(result.data.findings[1].severity, "high");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("sherlock wrapper parses found accounts from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "sherlock", `#!/bin/sh
+echo "[*] Checking username demo"
+echo "[+] GitHub: https://github.com/demo"
+echo "[+] GitLab: https://gitlab.com/demo"
+echo "Search complete"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "osint/sherlock"), "demo");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /2 accounts found/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.accounts[0].site, "GitHub");
+    assert.equal(result.data.accounts[1].url, "https://gitlab.com/demo");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("httpx wrapper parses JSONL probes from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "httpx", `#!/bin/sh
+echo '{"url":"http://127.0.0.1:8080","host":"127.0.0.1","scheme":"http","status_code":200,"title":"Demo","content_length":123,"technologies":["Nginx"]}'
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "recon/httpx"), "http://127.0.0.1:8080");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /1 results/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.probes[0].status_code, 200);
+    assert.equal(result.data.probes[0].title, "Demo");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("kev lookup checks CISA KEV and EPSS through local stubs", async () => {
+  const http = await import("node:http");
+  const server = http.createServer((request, response) => {
+    const url = new URL(request.url, "http://127.0.0.1");
+    response.writeHead(200, { "content-type": "application/json" });
+    if (url.pathname === "/kev.json") {
+      response.end(JSON.stringify({
+        catalogVersion: "2026.12.02",
+        vulnerabilities: [{
+          cveID: "CVE-2021-44228",
+          vendorProject: "Apache",
+          product: "Log4j",
+          dateAdded: "2021-12-10",
+          dueDate: "2021-12-24",
+        }],
+      }));
+      return;
+    }
+    const cve = url.searchParams.get("cve");
+    response.end(JSON.stringify({
+      status: "OK",
+      total: cve === "CVE-2021-44228" ? 1 : 0,
+      data: cve === "CVE-2021-44228"
+        ? [{ cve: "CVE-2021-44228", epss: "0.97454", percentile: "0.99998", date: "2026-12-02" }]
+        : [],
+    }));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  process.env.CANTA_KEV_FEED_URL = `${base}/kev.json`;
+  process.env.CANTA_EPSS_API_URL = `${base}/epss`;
+  try {
+    const modules = await discoverModules(root);
+    const kev = findModule(modules, "threat-intel/kev-lookup");
+    assert.ok(kev);
+    const known = await runModule(root, kev, "CVE-2021-44228");
+    assert.equal(known.status, "completed");
+    assert.match(known.summary, /is in the CISA KEV catalog/);
+    const knownResults = JSON.parse(await readFile(known.resultsPath, "utf8"));
+    const knownData = knownResults.events.find((event) => event.type === "result").data;
+    assert.equal(knownData.in_kev, true);
+    assert.equal(knownData.vendor, "Apache");
+    assert.equal(knownData.epss, 0.97454);
+    const unknown = await runModule(root, kev, "CVE-2099-00001");
+    assert.equal(unknown.status, "completed");
+    assert.match(unknown.summary, /is not in the CISA KEV catalog/);
+    const invalid = await runModule(root, kev, "not-a-cve");
+    assert.equal(invalid.status, "failed");
+  } finally {
+    delete process.env.CANTA_KEV_FEED_URL;
+    delete process.env.CANTA_EPSS_API_URL;
+    server.close();
+  }
+});

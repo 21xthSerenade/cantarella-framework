@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0
+
+- New modules: Nuclei template scanning, Sherlock username search, httpx live host probing, and CISA KEV and EPSS vulnerability lookup.
+
 ## 1.3.0
 
 - New wrapper modules: ffuf content discovery, Nikto web scan, WhatWeb fingerprinting, and sqlmap in batch mode.

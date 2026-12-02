@@ -1,0 +1,21 @@
+{
+  "category": "recon",
+  "core_api": "^0.1.0",
+  "description": "Probes a target with httpx and reports status, title, and detected technologies.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "httpx",
+      "install_hint": "Install httpx from your distribution packages or with Go.",
+      "name": "httpx"
+    }
+  ],
+  "id": "recon/httpx",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "httpx",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

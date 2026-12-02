@@ -1,0 +1,21 @@
+{
+  "category": "osint",
+  "core_api": "^0.1.0",
+  "description": "Searches for a username across social networks and websites with Sherlock.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "sherlock",
+      "install_hint": "Install sherlock with pipx install sherlock-project or from your distribution packages.",
+      "name": "Sherlock"
+    }
+  ],
+  "id": "osint/sherlock",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Sherlock",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}
