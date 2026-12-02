@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "cloud/config-checker",
+  "name": "Cloud Config Checker",
+  "version": "0.1.0",
+  "category": "cloud",
+  "kind": "native",
+  "risk": "low",
+  "description": "Summarizes local cloud CLI config profiles and regions without printing secrets.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": []
+}

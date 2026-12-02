@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.0
+
+- New native modules: package audit, bug bounty scope checker, incident timeline builder, and cloud config checker.
+- Release notes can now be generated from this changelog with `npm run release:notes -- <version>`.
+
 ## 0.9.0
 
 - New native modules: TLS certificate checker, secret scanner, OpenAPI checker, and file hash.

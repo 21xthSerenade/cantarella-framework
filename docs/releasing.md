@@ -16,7 +16,15 @@ One-time setup by the package owner:
 1. Create an npm access token with publish permission for `cantarella-framework`.
 2. Add it to the GitHub repository as the `NPM_TOKEN` Actions secret.
 
-After that, a release is: bump the version, update `CHANGELOG.md`, commit, tag `v<version>`, and push the tag. A plain push to `master` does not publish; only version tags do, so work in progress never reaches npm users by accident.
+After that, a release is: bump the version, update `CHANGELOG.md`, commit, tag `v<version>`, and push the tag.
+
+Generate the GitHub release body from the changelog so users can see what changed since the previous version:
+
+```bash
+npm run release:notes -- 0.10.0
+```
+
+Paste the output into the GitHub release description. A plain push to `master` does not publish; only version tags do, so work in progress never reaches npm users by accident.
 
 ## Manual publishing
 

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "devsecops/package-audit",
+  "name": "Package Audit",
+  "version": "0.1.0",
+  "category": "devsecops",
+  "kind": "native",
+  "risk": "low",
+  "description": "Audits a local package.json for dependencies, scripts, and lockfile presence.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": []
+}

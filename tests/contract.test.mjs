@@ -230,3 +230,24 @@ test("tls, secret, openapi, and file-hash modules are discovered and run locally
   const apiOutcome = await runModule(root, findModule(modules, "api/openapi-checker"), specFile);
   assert.equal(apiOutcome.status, "completed");
 });
+
+test("devsecops, scope, timeline, and cloud modules run locally", async () => {
+  const modules = await discoverModules(root);
+  for (const id of ["devsecops/package-audit", "bug-bounty/scope-checker", "incident-response/timeline-builder", "cloud/config-checker"]) {
+    assert.ok(findModule(modules, id), id);
+  }
+  const { writeFile } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-batch-"));
+  await writeFile(path.join(dir, "package.json"), JSON.stringify({ name: "demo", version: "1.0.0", dependencies: { leftpad: "1.0.0" }, scripts: { test: "node test.js" } }));
+  await writeFile(path.join(dir, "package-lock.json"), "{}");
+  assert.equal((await runModule(root, findModule(modules, "devsecops/package-audit"), dir)).status, "completed");
+  const scopeFile = path.join(dir, "scope.txt");
+  await writeFile(scopeFile, "*.example.com\n");
+  assert.equal((await runModule(root, findModule(modules, "bug-bounty/scope-checker"), "app.example.com", { scope: scopeFile })).status, "completed");
+  const logFile = path.join(dir, "events.log");
+  await writeFile(logFile, "2026-12-02T10:00:00Z second\n2026-12-02T09:00:00Z first\n");
+  assert.equal((await runModule(root, findModule(modules, "incident-response/timeline-builder"), logFile)).status, "completed");
+  const cloudFile = path.join(dir, "config");
+  await writeFile(cloudFile, "[default]\nregion = ap-southeast-3\noutput = json\n");
+  assert.equal((await runModule(root, findModule(modules, "cloud/config-checker"), cloudFile)).status, "completed");
+});

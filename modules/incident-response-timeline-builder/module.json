@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "incident-response/timeline-builder",
+  "name": "Timeline Builder",
+  "version": "0.1.0",
+  "category": "incident-response",
+  "kind": "native",
+  "risk": "low",
+  "description": "Builds a sorted timeline from timestamped lines in a local log file.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": []
+}

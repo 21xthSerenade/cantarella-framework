@@ -15,10 +15,11 @@
     "build": "tsc -b packages/core packages/module-sdk packages/gui packages/cli",
     "start": "node packages/cli/dist/cli.js",
     "test": "npm run build && node --test tests/*.test.mjs",
-    "prepublishOnly": "npm test"
+    "prepublishOnly": "npm test",
+    "release:notes": "node scripts/release-notes.mjs"
   },
   "type": "module",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "workspaces": [
     "packages/*"
   ],
@@ -48,7 +49,8 @@
     "docs",
     "README.md",
     "CHANGELOG.md",
-    "SECURITY.md"
+    "SECURITY.md",
+    "scripts/release-notes.mjs"
   ],
   "publishConfig": {
     "access": "public"

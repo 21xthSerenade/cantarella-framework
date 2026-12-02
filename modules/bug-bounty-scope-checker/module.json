@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "bug-bounty/scope-checker",
+  "name": "Scope Checker",
+  "version": "0.1.0",
+  "category": "bug-bounty",
+  "kind": "native",
+  "risk": "info",
+  "description": "Checks whether a target host matches a local scope list file.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": [
+    {
+      "name": "scope",
+      "type": "string",
+      "description": "Path to a scope list file, one host or wildcard per line.",
+      "default": "scope.txt"
+    }
+  ]
+}
