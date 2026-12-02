@@ -1,0 +1,25 @@
+# Changelog
+
+## 0.6.0
+
+- Public-release preparation: npm package metadata, install and security documentation, changelog, and a workspace that defaults to the current directory for global installs.
+
+## 0.5.0
+
+- Phase 4: result correlation with a target map, run diffs, log analyzer and IOC extractor modules, and report templates.
+
+## 0.4.0
+
+- Phase 3: third-party module installation from folders and npm, SHA-256 checksums, and TypeScript/Python/Go module templates.
+
+## 0.3.0
+
+- Phase 2: local web GUI sharing the CLI engine.
+
+## 0.2.0
+
+- Phase 1: CLI MVP with history, reports, SQLite index, native port scanner, native subdomain finder, and Nmap wrapper.
+
+## 0.1.0
+
+- Phase 0: monorepo scaffold, module contract, hello module, and interactive CLI.

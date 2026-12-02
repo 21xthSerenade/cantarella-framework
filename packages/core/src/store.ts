@@ -13,7 +13,7 @@ export interface RunRecord {
 }
 
 export function workspaceDir(root: string): string {
-  return process.env.CANTA_HOME ?? path.join(root, ".cantarella");
+  return process.env.CANTA_HOME ?? path.join(process.cwd(), ".cantarella");
 }
 
 async function openIndex(root: string) {

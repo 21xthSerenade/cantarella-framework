@@ -61,7 +61,7 @@ export function createGuiServer(root: string): http.Server {
           }
         }
         sendJson(response, 200, {
-          version: "0.5.0",
+          version: "0.6.0",
           update_message: "Internal tools are up to date.",
           categories: CATEGORIES,
           modules: modules.map(({ manifest }) => manifest),

@@ -2,7 +2,7 @@
 
 Cantarella is a modular security framework with a clean interactive CLI and a local GUI. The core manages modules, targets, runs, results, and reports. Modules do the actual work, either as native modules or as wrappers around mature external tools.
 
-> Phase 4 correlation and blue team: interactive CLI and local GUI sharing one engine, result correlation with a target map, run diffs, log analysis and IOC extraction modules, report templates, and a third-party module ecosystem with checksums.
+> Phase 5 public-release preparation: the npm package is installable globally as `canta`, with install/security documentation and a changelog. Publishing to npm and choosing a license are the remaining release steps.
 
 ## Quick start
 

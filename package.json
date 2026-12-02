@@ -2,23 +2,55 @@
   "bin": {
     "canta": "./packages/cli/dist/cli.js"
   },
-  "description": "A modular security framework with a clean interactive CLI and a local GUI.",
+  "description": "Modular security framework with a CLI, local GUI, native modules, and wrappers for existing tools.",
   "devDependencies": {
     "@types/node": "^24.0.0",
     "typescript": "^5.9.0"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "name": "cantarella-framework",
   "scripts": {
     "build": "tsc -b packages/core packages/module-sdk packages/gui packages/cli",
     "start": "node packages/cli/dist/cli.js",
-    "test": "npm run build && node --test tests/*.test.mjs"
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "prepublishOnly": "npm test"
   },
   "type": "module",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "workspaces": [
     "packages/*"
-  ]
+  ],
+  "keywords": [
+    "security",
+    "pentest",
+    "blue-team",
+    "osint",
+    "recon",
+    "modular",
+    "cli"
+  ],
+  "homepage": "https://github.com/21xthSerenade/cantarella-framework",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/21xthSerenade/cantarella-framework.git"
+  },
+  "bugs": {
+    "url": "https://github.com/21xthSerenade/cantarella-framework/issues"
+  },
+  "files": [
+    "packages/core/dist",
+    "packages/cli/dist",
+    "packages/gui/dist",
+    "packages/module-sdk/dist",
+    "modules",
+    "docs",
+    "README.md",
+    "CHANGELOG.md",
+    "SECURITY.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
 }
