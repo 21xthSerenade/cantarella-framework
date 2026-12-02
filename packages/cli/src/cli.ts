@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { spawn } from "node:child_process";
 import { access } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -6,7 +7,9 @@ import {
   CATEGORIES,
   discoverModules,
   findModule,
+  listHistory,
   runModule,
+  writeReport,
   type LoadedModule,
 } from "../../core/dist/index.js";
 import { BANNER, COMPACT_BANNER } from "./banner.js";
@@ -17,7 +20,7 @@ process.stdout.on("error", (error: NodeJS.ErrnoException) => {
   throw error;
 });
 
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
 function banner(): string {
@@ -43,6 +46,8 @@ Usage:
   canta modules info <id>       Show module details
   canta run <id> --target <t>   Run a module
   canta doctor                  Check the local setup
+  canta history                 Show recent runs
+  canta report [--format html]  Write a report for the latest run
   canta update tools            Check internal tools for updates
   canta help                    Show this help
 `);
@@ -84,6 +89,14 @@ async function interactive(modules: LoadedModule[]): Promise<void> {
   printModules(inCategory);
 }
 
+function commandExists(command: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const child = spawn(command, ["--version"], { stdio: "ignore" });
+    child.on("error", () => resolve(false));
+    child.on("close", () => resolve(true));
+  });
+}
+
 async function doctor(modules: LoadedModule[]): Promise<void> {
   console.log(`Node.js: ${process.version}`);
   console.log(`Modules found: ${modules.length}`);
@@ -98,7 +111,11 @@ async function doctor(modules: LoadedModule[]): Promise<void> {
     }
     console.log(`- ${manifest.id} ${manifest.version} (${manifest.kind}, entry ${entryStatus})`);
     for (const tool of manifest.external_tools ?? []) {
-      console.log(`  external tool: ${tool.name} (${tool.command})`);
+      const ready = await commandExists(tool.command);
+      console.log(
+        `  external tool: ${tool.name} (${tool.command}) ${ready ? "ready" : "not found"}`,
+      );
+      if (!ready && tool.install_hint) console.log(`    ${tool.install_hint}`);
     }
   }
 }
@@ -139,13 +156,25 @@ async function main(argv: string[]): Promise<number> {
       return 1;
     }
     let target = "";
+    const options: Record<string, string | number | boolean> = {};
     for (let i = 0; i < rest.length; i += 1) {
       if (rest[i] === "--target") target = rest[i + 1] ?? "";
+      else if (rest[i].startsWith("--") && rest[i + 1] !== undefined) {
+        const key = rest[i].slice(2);
+        const value = rest[i + 1];
+        options[key] = /^\d+$/.test(value) ? Number(value) : value;
+        i += 1;
+      }
+    }
+    for (const option of loaded.manifest.options ?? []) {
+      if (options[option.name] === undefined && option.default !== undefined) {
+        options[option.name] = option.default;
+      }
     }
     if (loaded.manifest.risk === "high" || loaded.manifest.risk === "critical") {
       console.log("[i] High-risk module. Use only on systems you are authorized to test.");
     }
-    const outcome = await runModule(ROOT, loaded, target, {}, (event) => {
+    const outcome = await runModule(ROOT, loaded, target, options, (event) => {
       if (event.type === "progress") console.log(`[*] ${event.message}`);
       if (event.type === "result") console.log(`[+] ${event.summary}`);
       if (event.type === "finding") console.log(`[!] ${event.title}`);
@@ -155,6 +184,27 @@ async function main(argv: string[]): Promise<number> {
     console.log(`Results: ${outcome.resultsPath}`);
     console.log(`Raw output: ${outcome.rawOutputPath}`);
     return outcome.status === "completed" ? 0 : 1;
+  }
+  if (command === "history") {
+    const history = await listHistory(ROOT);
+    if (history.length === 0) console.log("No runs yet.");
+    for (const record of history) {
+      console.log(
+        `${record.finished_at}  ${record.module_id.padEnd(24)} ${record.status.padEnd(10)} ${record.target || "-"}  ${record.run_id}`,
+      );
+    }
+    return 0;
+  }
+  if (command === "report") {
+    let format: "markdown" | "html" = "markdown";
+    let runId: string | undefined;
+    for (let i = 0; i < argv.length; i += 1) {
+      if (argv[i] === "--format" && argv[i + 1] === "html") format = "html";
+      if (argv[i] === "--run") runId = argv[i + 1];
+    }
+    const file = await writeReport(ROOT, format, runId);
+    console.log(`Report: ${file}`);
+    return 0;
   }
   if (command === "doctor") {
     await doctor(modules);

@@ -2,7 +2,7 @@
 
 Cantarella is a modular security framework with a clean interactive CLI and a local GUI. The core manages modules, targets, runs, results, and reports. Modules do the actual work, either as native modules or as wrappers around mature external tools.
 
-> Phase 0 scaffold: the repository structure, module contract, hello module, and basic CLI are in place. The GUI, SQLite index, report exporters, and real security modules come next.
+> Phase 1 CLI MVP: module contract, interactive CLI, SQLite run index, Markdown/HTML reports, a native TCP port scanner, a native subdomain finder, and an Nmap wrapper. The local GUI comes next.
 
 ## Quick start
 
@@ -19,10 +19,16 @@ node packages/cli/dist/cli.js modules list
 node packages/cli/dist/cli.js modules info hello
 node packages/cli/dist/cli.js run hello --target example.com
 node packages/cli/dist/cli.js doctor
+node packages/cli/dist/cli.js run network/port-scanner --target 127.0.0.1 --ports 22,80,443
+node packages/cli/dist/cli.js run recon/subdomain-finder --target example.com
+node packages/cli/dist/cli.js run network/nmap --target 127.0.0.1
+node packages/cli/dist/cli.js history
+node packages/cli/dist/cli.js report
+node packages/cli/dist/cli.js report --format html
 node packages/cli/dist/cli.js update tools
 ```
 
-Run results are saved as human-readable JSON under `.cantarella/runs/`, with the raw module output kept beside them as evidence.
+Run results are saved as human-readable JSON under `.cantarella/runs/`, indexed in `.cantarella/index.sqlite`, with the raw module output kept beside them as evidence. Reports are written to `.cantarella/reports/`.
 
 ## CLI
 
@@ -40,6 +46,9 @@ packages/
   module-sdk/  manifest types and contract helpers
 modules/
   hello-module/
+  network-port-scanner/
+  recon-subdomain-finder/
+  wrapper-nmap/
 docs/
   module-contract.md
 tests/

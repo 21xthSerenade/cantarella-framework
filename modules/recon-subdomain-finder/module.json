@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "recon/subdomain-finder",
+  "name": "Subdomain Finder",
+  "version": "0.1.0",
+  "category": "recon",
+  "kind": "native",
+  "risk": "low",
+  "description": "Native DNS subdomain finder with a built-in wordlist.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": [
+    {
+      "name": "wordlist",
+      "type": "string",
+      "description": "Comma-separated labels to check.",
+      "default": "www,api,app,admin,mail,dev,staging,test,blog,shop,portal,vpn,cdn,static,assets"
+    }
+  ]
+}

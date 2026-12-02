@@ -33,3 +33,33 @@ test("hello module runs and saves human-readable results", async () => {
   assert.equal(results.target, "example.com");
   assert.match(results.summary, /example\.com/);
 });
+
+test("phase 1 modules are discovered", async () => {
+  const modules = await discoverModules(root);
+  assert.ok(findModule(modules, "network/port-scanner"));
+  assert.ok(findModule(modules, "recon/subdomain-finder"));
+  const nmap = findModule(modules, "network/nmap");
+  assert.ok(nmap);
+  assert.equal(nmap.manifest.kind, "wrapper");
+});
+
+test("port scanner finds a local open port and history/report work", async () => {
+  const net = await import("node:net");
+  const server = net.createServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const port = server.address().port;
+  try {
+    const modules = await discoverModules(root);
+    const scanner = findModule(modules, "network/port-scanner");
+    const outcome = await runModule(root, scanner, "127.0.0.1", { ports: String(port), timeout: 500 });
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /1 open/);
+    const { listHistory, writeReport } = await import("../packages/core/dist/index.js");
+    const history = await listHistory(root);
+    assert.ok(history.some((record) => record.run_id === outcome.runId));
+    const report = await writeReport(root, "markdown", outcome.runId);
+    assert.match(await readFile(report, "utf8"), /Cantarella Report/);
+  } finally {
+    server.close();
+  }
+});

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "network/nmap",
+  "name": "Nmap Wrapper",
+  "version": "0.1.0",
+  "category": "network",
+  "kind": "wrapper",
+  "risk": "medium",
+  "description": "Runs the system Nmap binary and normalizes open ports from its XML output.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": [
+    {
+      "name": "ports",
+      "type": "string",
+      "description": "Port specification passed to Nmap.",
+      "default": "21,22,25,53,80,110,143,443,993,995,3306,3389,5432,8080,8443"
+    }
+  ],
+  "external_tools": [
+    {
+      "name": "Nmap",
+      "command": "nmap",
+      "install_hint": "Install Nmap with your system package manager."
+    }
+  ]
+}
