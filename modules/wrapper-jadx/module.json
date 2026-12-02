@@ -1,0 +1,21 @@
+{
+  "category": "mobile",
+  "core_api": "^0.1.0",
+  "description": "Decompiles an Android APK with JADX and reports how many Java sources were produced.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "jadx",
+      "install_hint": "Install jadx from your distribution packages or from the JADX releases.",
+      "name": "JADX"
+    }
+  ],
+  "id": "mobile/jadx",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "JADX",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

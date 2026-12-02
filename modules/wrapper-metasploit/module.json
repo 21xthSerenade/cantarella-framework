@@ -1,0 +1,28 @@
+{
+  "category": "exploitation",
+  "core_api": "^0.1.0",
+  "description": "Searches the Metasploit module database and reports matching exploit modules.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "msfconsole",
+      "install_hint": "Install Metasploit Framework from your distribution packages or the Rapid7 installer.",
+      "name": "Metasploit Framework"
+    }
+  ],
+  "id": "exploitation/metasploit",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Metasploit",
+  "options": [
+    {
+      "default": "exploit",
+      "description": "Module type to search, for example exploit, auxiliary, or post.",
+      "name": "type",
+      "type": "string"
+    }
+  ],
+  "risk": "high",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

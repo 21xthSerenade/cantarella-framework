@@ -1,0 +1,27 @@
+{
+  "category": "lab",
+  "core_api": "^0.1.0",
+  "description": "Generates a small wordlist from base words with year, capitalization, and leetspeak mutations.",
+  "entry": "index.mjs",
+  "id": "lab/wordlist-generator",
+  "kind": "native",
+  "maintenance": "active",
+  "name": "Wordlist Generator",
+  "options": [
+    {
+      "default": "2024,2025,2026",
+      "description": "Comma-separated years appended to each base word.",
+      "name": "years",
+      "type": "string"
+    },
+    {
+      "default": 500,
+      "description": "Maximum number of words to generate.",
+      "name": "max",
+      "type": "number"
+    }
+  ],
+  "risk": "info",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

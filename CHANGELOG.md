@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.0
+
+- New modules: JADX APK decompilation, Metasploit module search, Volatility 3 memory analysis, and wordlist generation.
+
 ## 1.6.0
 
 - New modules: Aircrack-ng handshake cracking, NetExec internal enumeration, Prowler cloud audit, and IPv4 subnet calculator.

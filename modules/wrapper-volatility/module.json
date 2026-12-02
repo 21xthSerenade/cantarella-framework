@@ -1,0 +1,28 @@
+{
+  "category": "incident-response",
+  "core_api": "^0.1.0",
+  "description": "Runs a Volatility 3 plugin against a memory image and reports the results.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "vol",
+      "install_hint": "Install Volatility 3 from your distribution packages or with pipx install volatility3.",
+      "name": "Volatility 3"
+    }
+  ],
+  "id": "incident-response/volatility",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Volatility",
+  "options": [
+    {
+      "default": "windows.info",
+      "description": "Volatility 3 plugin to run, for example windows.info or linux.pslist.",
+      "name": "plugin",
+      "type": "string"
+    }
+  ],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

@@ -697,3 +697,114 @@ test("subnet calculator computes network details for known CIDRs", async () => {
   const invalid = await runModule(root, subnet, "999.1.1.0/24");
   assert.equal(invalid.status, "failed");
 });
+
+test("jadx, metasploit, volatility wrappers and wordlist generator are discovered", async () => {
+  const modules = await discoverModules(root);
+  for (const id of ["mobile/jadx", "exploitation/metasploit", "incident-response/volatility"]) {
+    const found = findModule(modules, id);
+    assert.ok(found, id);
+    assert.equal(found.manifest.kind, "wrapper");
+    assert.ok(found.manifest.external_tools?.length, id);
+  }
+  const wordlist = findModule(modules, "lab/wordlist-generator");
+  assert.ok(wordlist);
+  assert.equal(wordlist.manifest.kind, "native");
+});
+
+test("jadx wrapper counts decompiled sources from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "jadx", `#!/bin/sh
+outdir=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -d) outdir="$2"; shift 2;;
+    *) shift;;
+  esac
+done
+mkdir -p "$outdir/com/example"
+printf 'public class Main {}\\n' > "$outdir/com/example/Main.java"
+printf 'public class Helper {}\\n' > "$outdir/com/example/Helper.java"
+echo "INFO: decompiled 2 classes"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "mobile/jadx"), "app.apk");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /2 Java sources/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.java_files, 2);
+    assert.ok(result.data.samples.some((sample) => sample.endsWith("Main.java")));
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("metasploit wrapper parses matching modules from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "msfconsole", `#!/bin/sh
+echo "Matching Modules"
+echo "exploit/windows/smb/ms17_010_eternalblue  2017-03-14  normal  MS17-010 EternalBlue SMB Remote Windows Kernel Pool Corruption"
+echo "exploit/multi/http/struts2_content_type_ognl  2017-03-07  excellent  Apache Struts 2 Content-Type OGNL Injection"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "exploitation/metasploit"), "smb");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /2 modules/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.modules[0].module, "exploit/windows/smb/ms17_010_eternalblue");
+    assert.match(result.data.modules[1].description, /Struts/);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("volatility wrapper parses plugin lines from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "vol", `#!/bin/sh
+echo "Volatility 3 Framework 2.5.0"
+echo "Kernel Base 0x1aa002000"
+echo "DTB 0x1ad000"
+echo "Symbols file:///tmp/symbols.json"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "incident-response/volatility"), "memory.raw");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /3 lines/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.lines.length, 3);
+    assert.match(result.data.lines[0], /Kernel Base/);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wordlist generator mutates base words into a small wordlist", async () => {
+  const modules = await discoverModules(root);
+  const wordlist = findModule(modules, "lab/wordlist-generator");
+  assert.ok(wordlist);
+  const outcome = await runModule(root, wordlist, "test");
+  assert.equal(outcome.status, "completed");
+  const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+  const result = results.events.find((event) => event.type === "result");
+  assert.equal(result.data.count, 12);
+  for (const word of ["test", "Test", "7357", "test123", "test!", "test2024", "Test2024"]) {
+    assert.ok(result.data.words.includes(word), word);
+  }
+  const multi = await runModule(root, wordlist, "cat,dog");
+  const multiResults = JSON.parse(await readFile(multi.resultsPath, "utf8"));
+  const multiResult = multiResults.events.find((event) => event.type === "result");
+  assert.equal(multiResult.data.count, 24);
+  const invalid = await runModule(root, wordlist, "");
+  assert.equal(invalid.status, "failed");
+});
