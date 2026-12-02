@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "web/nikto",
+  "name": "Nikto",
+  "version": "0.1.0",
+  "category": "web",
+  "kind": "wrapper",
+  "risk": "medium",
+  "description": "Runs a Nikto web server scan against a target URL.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": [],
+  "external_tools": [
+    {
+      "name": "Nikto",
+      "command": "nikto",
+      "install_hint": "Install nikto from your distribution packages."
+    }
+  ]
+}

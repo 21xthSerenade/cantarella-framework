@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0
+
+- New wrapper modules: ffuf content discovery, Nikto web scan, WhatWeb fingerprinting, and sqlmap in batch mode.
+
 ## 1.2.0
 
 - New native modules: CORS checker, JWT inspector, password strength estimator, and RDAP domain lookup.

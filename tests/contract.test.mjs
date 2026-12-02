@@ -327,3 +327,13 @@ test("cors, jwt, password-strength, and rdap modules are discovered and run loca
     server.close();
   }
 });
+
+test("ffuf, nikto, whatweb, and sqlmap wrappers are discovered with external tools", async () => {
+  const modules = await discoverModules(root);
+  for (const id of ["web/ffuf", "web/nikto", "recon/whatweb", "web/sqlmap"]) {
+    const found = findModule(modules, id);
+    assert.ok(found, id);
+    assert.equal(found.manifest.kind, "wrapper");
+    assert.ok(found.manifest.external_tools?.length, id);
+  }
+});

@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "recon/whatweb",
+  "name": "WhatWeb",
+  "version": "0.1.0",
+  "category": "recon",
+  "kind": "wrapper",
+  "risk": "low",
+  "description": "Fingerprints web technologies with WhatWeb.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": [],
+  "external_tools": [
+    {
+      "name": "WhatWeb",
+      "command": "whatweb",
+      "install_hint": "Install whatweb from your distribution packages."
+    }
+  ]
+}

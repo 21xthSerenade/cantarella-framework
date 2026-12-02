@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "web/sqlmap",
+  "name": "sqlmap",
+  "version": "0.1.0",
+  "category": "web",
+  "kind": "wrapper",
+  "risk": "high",
+  "description": "Runs sqlmap against a target URL in batch mode.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": [],
+  "external_tools": [
+    {
+      "name": "sqlmap",
+      "command": "sqlmap",
+      "install_hint": "Install sqlmap from your distribution packages."
+    }
+  ]
+}
