@@ -1,0 +1,14 @@
+{
+  "category": "vuln-management",
+  "core_api": "^0.1.0",
+  "description": "Imports an OpenVAS scan file and reports the hosts and findings it contains.",
+  "entry": "index.mjs",
+  "id": "vuln-management/openvas-import",
+  "kind": "native",
+  "maintenance": "active",
+  "name": "OpenVAS Import",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

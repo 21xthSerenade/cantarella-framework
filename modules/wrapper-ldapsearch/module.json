@@ -1,0 +1,21 @@
+{
+  "category": "internal",
+  "core_api": "^0.1.0",
+  "description": "Queries the LDAP rootDSE of a directory server with ldapsearch and reports its attributes.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "ldapsearch",
+      "install_hint": "Install ldapsearch from your distribution packages (openldap-clients).",
+      "name": "ldapsearch"
+    }
+  ],
+  "id": "internal/ldapsearch",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "ldapsearch",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

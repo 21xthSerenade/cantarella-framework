@@ -1,0 +1,28 @@
+{
+  "category": "wireless",
+  "core_api": "^0.1.0",
+  "description": "Attacks a WPS-enabled access point with Reaver and reports the recovered PIN and PSK.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "reaver",
+      "install_hint": "Install Reaver from your distribution packages.",
+      "name": "Reaver"
+    }
+  ],
+  "id": "wireless/reaver",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Reaver",
+  "options": [
+    {
+      "default": "wlan0mon",
+      "description": "Wireless interface in monitor mode.",
+      "name": "interface",
+      "type": "string"
+    }
+  ],
+  "risk": "high",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

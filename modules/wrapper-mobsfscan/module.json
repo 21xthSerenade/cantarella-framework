@@ -1,0 +1,21 @@
+{
+  "category": "mobile",
+  "core_api": "^0.1.0",
+  "description": "Scans mobile app code with MobSFScan and reports the security findings.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "mobsfscan",
+      "install_hint": "Install MobSFScan from your distribution packages or with pipx install mobsfscan.",
+      "name": "MobSFScan"
+    }
+  ],
+  "id": "mobile/mobsfscan",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "MobSFScan",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

@@ -1,0 +1,21 @@
+{
+  "category": "automation",
+  "core_api": "^0.1.0",
+  "description": "Runs terraform plan in a directory and reports the planned changes.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "terraform",
+      "install_hint": "Install Terraform from your distribution packages or the HashiCorp releases.",
+      "name": "Terraform"
+    }
+  ],
+  "id": "automation/terraform",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Terraform Plan",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

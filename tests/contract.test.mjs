@@ -1687,3 +1687,289 @@ test("log parser turns access log lines into structured entries", async () => {
   const invalid = await runModule(root, parser, path.join(dir, "missing.log"));
   assert.equal(invalid.status, "failed");
 });
+
+test("wrapper-ldapsearch parses rootDSE attributes", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "ldapsearch");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' '# extended LDIF' '# search result' 'dn:' 'namingContexts: dc=example,dc=com' 'supportedSASLMechanisms: GSSAPI' 'supportedSASLMechanisms: DIGEST-MD5' 'result: 0 Success'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "internal/ldapsearch"), "10.0.0.1");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.attributes.length, 3);
+    assert.equal(result.data.attributes[0].key, "namingContexts");
+    assert.equal(result.data.attributes[1].value, "GSSAPI");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("reporting/csv-export converts results to CSV", async () => {
+  const { writeFile } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fixture-"));
+  const fixture = path.join(dir, "results.json");
+  await writeFile(fixture, JSON.stringify({ events: [
+    { type: "result", summary: "Nmap found 3 open ports.", data: { target: "example.com" } },
+    { type: "error", message: "oops" },
+  ] }));
+  const modules = await discoverModules(root);
+  const csvExport = findModule(modules, "reporting/csv-export");
+  const outcome = await runModule(root, csvExport, fixture);
+  assert.equal(outcome.status, "completed");
+  const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+  const result = results.events.find((event) => event.type === "result");
+  assert.equal(result.data.rows, 2);
+  assert.match(result.data.csv, /"result","Nmap found 3 open ports.","example.com"/);
+  assert.match(result.data.csv, /"error","oops",""/);
+  const missing = await runModule(root, csvExport, path.join(dir, "missing.json"));
+  assert.equal(missing.status, "failed");
+});
+
+test("wrapper-terraform parses the plan counts", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "terraform");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' 'Terraform will perform the following actions:' 'Plan: 2 to add, 1 to change, 0 to destroy.'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "automation/terraform"), dir);
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.add, 2);
+    assert.equal(result.data.change, 1);
+    assert.equal(result.data.destroy, 0);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("api/robots-checker parses disallow and sitemaps", async () => {
+  const http = await import("node:http");
+  const server = http.createServer((request, response) => {
+    if (request.url === "/robots.txt") {
+      response.writeHead(200, { "content-type": "text/plain" });
+      response.end("User-agent: *\nDisallow: /admin\nDisallow: /private\nAllow: /public\nSitemap: https://example.com/sitemap.xml\n");
+    } else {
+      response.writeHead(404);
+      response.end();
+    }
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const modules = await discoverModules(root);
+    const robots = findModule(modules, "api/robots-checker");
+    const outcome = await runModule(root, robots, base);
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.exists, true);
+    assert.deepEqual(result.data.disallow, ["/admin", "/private"]);
+    assert.deepEqual(result.data.allow, ["/public"]);
+    assert.deepEqual(result.data.sitemaps, ["https://example.com/sitemap.xml"]);
+    const missing = await runModule(root, robots, `${base}/nope`);
+    assert.equal(missing.status, "completed");
+    const missingResults = JSON.parse(await readFile(missing.resultsPath, "utf8"));
+    const missingResult = missingResults.events.find((event) => event.type === "result");
+    assert.equal(missingResult.data.exists, false);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("osint/shodan returns ports from the stub API", async () => {
+  const http = await import("node:http");
+  const server = http.createServer((request, response) => {
+    if (request.url.startsWith("/shodan/host/8.8.8.8")) {
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(JSON.stringify({ ip_str: "8.8.8.8", org: "Google LLC", os: "Linux", ports: [53, 443], data: [{ port: 53, product: "DNS", transport: "udp" }] }));
+    } else {
+      response.writeHead(404);
+      response.end();
+    }
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const oldKey = process.env.CANTA_SHODAN_API_KEY;
+  const oldUrl = process.env.CANTA_SHODAN_API_URL;
+  process.env.CANTA_SHODAN_API_KEY = "test-key";
+  process.env.CANTA_SHODAN_API_URL = base;
+  try {
+    const modules = await discoverModules(root);
+    const shodan = findModule(modules, "osint/shodan");
+    const outcome = await runModule(root, shodan, "8.8.8.8");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.deepEqual(result.data.ports, [53, 443]);
+    assert.equal(result.data.org, "Google LLC");
+  } finally {
+    if (oldKey === undefined) delete process.env.CANTA_SHODAN_API_KEY;
+    else process.env.CANTA_SHODAN_API_KEY = oldKey;
+    if (oldUrl === undefined) delete process.env.CANTA_SHODAN_API_URL;
+    else process.env.CANTA_SHODAN_API_URL = oldUrl;
+    await new Promise((resolve) => server.close(resolve));
+  }
+  const modules = await discoverModules(root);
+  const noKey = await runModule(root, findModule(modules, "osint/shodan"), "8.8.8.8");
+  assert.equal(noKey.status, "failed");
+});
+
+test("wrapper-reaver parses the recovered PSK", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "reaver");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' \"[+] AP SSID: 'TestWiFi'\" \"[+] WPS PIN: '12345670'\" \"[+] WPA PSK: 'hunter2secret'\"\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "wireless/reaver"), "AA:BB:CC:DD:EE:FF");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.cracked, true);
+    assert.equal(result.data.ssid, "TestWiFi");
+    assert.equal(result.data.pin, "12345670");
+    assert.equal(result.data.psk, "hunter2secret");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-mobsfscan parses the JSON findings", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "mobsfscan");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s' '{\"results\": [{\"title\": \"Insecure RNG\", \"severity\": \"WARNING\", \"file\": \"app.java\"}, {\"title\": \"Hardcoded secret\", \"severity\": \"ERROR\", \"file\": \"config.java\"}]}'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "mobile/mobsfscan"), "/tmp/app");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.total, 2);
+    assert.equal(result.data.by_severity.ERROR, 1);
+    assert.equal(result.data.findings[0].title, "Insecure RNG");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("vuln-management/openvas-import parses the XML results", async () => {
+  const { writeFile } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fixture-"));
+  const fixture = path.join(dir, "report.xml");
+  await writeFile(fixture, `<report><results><result><host>10.0.0.1</host><port>443/tcp</port><severity>7.5</severity><nvt oid="1.2.3"><name>SSL Medium Strength Cipher Suites</name></nvt><description>desc</description></result><result><host>10.0.0.1</host><port>22/tcp</port><severity>2.1</severity><nvt oid="1.2.4"><name>SSH Weak Algorithms</name></nvt><description>desc</description></result></results></report>`);
+  const modules = await discoverModules(root);
+  const openvas = findModule(modules, "vuln-management/openvas-import");
+  const outcome = await runModule(root, openvas, fixture);
+  assert.equal(outcome.status, "completed");
+  const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+  const result = results.events.find((event) => event.type === "result");
+  assert.equal(result.data.total, 2);
+  assert.deepEqual(result.data.hosts, ["10.0.0.1"]);
+  assert.equal(result.data.findings[0].severity, "high");
+  assert.equal(result.data.findings[1].name, "SSH Weak Algorithms");
+  const invalid = await runModule(root, openvas, path.join(dir, "missing.xml"));
+  assert.equal(invalid.status, "failed");
+});
+
+test("wrapper-osquery returns the JSON rows", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "osqueryi");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s' '[{\"hostname\": \"test\", \"version\": \"1.0\"}]'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "blue-team/osquery"), "SELECT hostname, version FROM os_version;");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.rows, 1);
+    assert.equal(result.data.results[0].hostname, "test");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("threat-intel/urlhaus reports a listed URL", async () => {
+  const http = await import("node:http");
+  const server = http.createServer((request, response) => {
+    let body = "";
+    request.on("data", (chunk) => (body += chunk));
+    request.on("end", () => {
+      response.writeHead(200, { "content-type": "application/json" });
+      if (body.includes("evil.example.com")) {
+        response.end(JSON.stringify({ query_status: "ok", threat: "malware_download" }));
+      } else {
+        response.end(JSON.stringify({ query_status: "no_results" }));
+      }
+    });
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const oldUrl = process.env.CANTA_URLHAUS_API_URL;
+  process.env.CANTA_URLHAUS_API_URL = base;
+  try {
+    const modules = await discoverModules(root);
+    const urlhaus = findModule(modules, "threat-intel/urlhaus");
+    const listed = await runModule(root, urlhaus, "https://evil.example.com/x");
+    assert.equal(listed.status, "completed");
+    const listedResults = JSON.parse(await readFile(listed.resultsPath, "utf8"));
+    const listedResult = listedResults.events.find((event) => event.type === "result");
+    assert.equal(listedResult.data.listed, true);
+    assert.equal(listedResult.data.threat, "malware_download");
+    const clean = await runModule(root, urlhaus, "https://example.com/");
+    assert.equal(clean.status, "completed");
+    const cleanResults = JSON.parse(await readFile(clean.resultsPath, "utf8"));
+    const cleanResult = cleanResults.events.find((event) => event.type === "result");
+    assert.equal(cleanResult.data.listed, false);
+  } finally {
+    if (oldUrl === undefined) delete process.env.CANTA_URLHAUS_API_URL;
+    else process.env.CANTA_URLHAUS_API_URL = oldUrl;
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("discovery finds the v1.12.0 modules", async () => {
+  const modules = await discoverModules(root);
+  for (const id of ["internal/ldapsearch", "automation/terraform", "wireless/reaver", "mobile/mobsfscan", "blue-team/osquery"]) {
+    const found = findModule(modules, id);
+    assert.ok(found, id);
+    assert.equal(found.manifest.kind, "wrapper");
+  }
+  for (const id of ["reporting/csv-export", "api/robots-checker", "osint/shodan", "vuln-management/openvas-import", "threat-intel/urlhaus"]) {
+    const found = findModule(modules, id);
+    assert.ok(found, id);
+    assert.equal(found.manifest.kind, "native");
+  }
+  assert.ok(modules.length >= 94, `expected at least 94 modules, got ${modules.length}`);
+});

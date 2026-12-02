@@ -1,0 +1,21 @@
+{
+  "category": "blue-team",
+  "core_api": "^0.1.0",
+  "description": "Runs an osquery SQL query and reports the rows it returns.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "osqueryi",
+      "install_hint": "Install osquery from your distribution packages or the osquery releases.",
+      "name": "osquery"
+    }
+  ],
+  "id": "blue-team/osquery",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "osquery",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

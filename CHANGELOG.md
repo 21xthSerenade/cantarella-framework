@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.0
+
+- New modules: ldapsearch LDAP rootDSE queries, Terraform plan summaries, Reaver WPS attacks, MobSFScan mobile code scans, osquery SQL queries, robots.txt checks, Shodan host lookups, URLhaus blocklist checks, OpenVAS import, and CSV export of run results.
+
 ## 1.11.0
 
 - New modules: Gobuster path brute forcing, Assetfinder subdomain enumeration, ssh-audit server audits, kube-bench Kubernetes benchmarks, Flawfinder C/C++ audits, AlienVault OTX threat lookups, URL parsing, gau archived URL listing, Sleuth Kit fls disk listings, and access log parsing.

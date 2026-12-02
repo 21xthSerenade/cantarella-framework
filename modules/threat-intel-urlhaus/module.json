@@ -1,0 +1,14 @@
+{
+  "category": "threat-intel",
+  "core_api": "^0.1.0",
+  "description": "Checks a URL against the URLhaus blocklist and reports whether it is listed as malicious.",
+  "entry": "index.mjs",
+  "id": "threat-intel/urlhaus",
+  "kind": "native",
+  "maintenance": "active",
+  "name": "URLhaus Lookup",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

@@ -1,0 +1,14 @@
+{
+  "category": "osint",
+  "core_api": "^0.1.0",
+  "description": "Looks up an IP in Shodan and reports its open ports, services, and organization.",
+  "entry": "index.mjs",
+  "id": "osint/shodan",
+  "kind": "native",
+  "maintenance": "active",
+  "name": "Shodan Lookup",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

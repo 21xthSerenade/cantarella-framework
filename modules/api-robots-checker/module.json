@@ -1,0 +1,14 @@
+{
+  "category": "api",
+  "core_api": "^0.1.0",
+  "description": "Fetches a site robots.txt and reports its disallowed paths and sitemaps.",
+  "entry": "index.mjs",
+  "id": "api/robots-checker",
+  "kind": "native",
+  "maintenance": "active",
+  "name": "Robots Checker",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}
