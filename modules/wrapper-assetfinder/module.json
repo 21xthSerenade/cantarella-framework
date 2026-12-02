@@ -1,0 +1,21 @@
+{
+  "category": "recon",
+  "core_api": "^0.1.0",
+  "description": "Enumerates subdomains for a domain with Assetfinder and reports the subdomains found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "assetfinder",
+      "install_hint": "Install Assetfinder with go install github.com/tomnomnom/assetfinder@latest.",
+      "name": "Assetfinder"
+    }
+  ],
+  "id": "recon/assetfinder",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Assetfinder",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

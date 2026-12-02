@@ -1,0 +1,14 @@
+{
+  "category": "incident-response",
+  "core_api": "^0.1.0",
+  "description": "Parses web server access log lines into structured entries with status counts.",
+  "entry": "index.mjs",
+  "id": "incident-response/log-parser",
+  "kind": "native",
+  "maintenance": "active",
+  "name": "Log Parser",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

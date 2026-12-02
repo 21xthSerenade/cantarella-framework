@@ -1425,3 +1425,265 @@ echo '{"results":{"passed_checks":[{"check_id":"CKV_AWS_1","check_name":"S3 encr
     process.env.PATH = oldPath;
   }
 });
+
+test("v1.11.0 modules are discovered", async () => {
+  const modules = await discoverModules(root);
+  for (const id of ["web/gobuster", "recon/assetfinder", "network/ssh-audit", "cloud/kube-bench", "code-audit/flawfinder", "bug-bounty/gau", "forensics/sleuthkit-fls"]) {
+    const found = findModule(modules, id);
+    assert.ok(found, id);
+    assert.equal(found.manifest.kind, "wrapper");
+    assert.ok(found.manifest.external_tools?.length, id);
+  }
+  for (const id of ["threat-intel/otx", "lab/url-parser", "incident-response/log-parser"]) {
+    const found = findModule(modules, id);
+    assert.ok(found, id);
+    assert.equal(found.manifest.kind, "native");
+  }
+});
+
+test("gobuster wrapper parses found paths from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "gobuster", `#!/bin/sh
+echo "/admin (Status: 200) [Size: 1234]"
+echo "/login (Status: 302) [Size: 0]"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "web/gobuster"), "https://example.com");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /2 paths/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.paths[0].path, "/admin");
+    assert.equal(result.data.paths[0].status, 200);
+    assert.equal(result.data.paths[1].status, 302);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("assetfinder wrapper parses subdomains from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "assetfinder", `#!/bin/sh
+echo "www.example.com"
+echo "api.example.com"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "recon/assetfinder"), "example.com");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /2 subdomains/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.deepEqual(result.data.subdomains, ["www.example.com", "api.example.com"]);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("ssh-audit wrapper parses JSON recommendations from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "ssh-audit", `#!/bin/sh
+echo '{"banner":"SSH-2.0-OpenSSH_8.9","grade":"B","recommendations":["disable ssh-rsa","enable ed25519"]}'
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "network/ssh-audit"), "example.com:22");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /2 recommendations/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.banner, "SSH-2.0-OpenSSH_8.9");
+    assert.equal(result.data.grade, "B");
+    assert.deepEqual(result.data.recommendations, ["disable ssh-rsa", "enable ed25519"]);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("kube-bench wrapper parses check results from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "kube-bench", `#!/bin/sh
+echo "[PASS] 1.1.1 Ensure that the API server pod specification file permissions are set to 644 or more restrictive"
+echo "[FAIL] 1.2.1 Ensure that the --anonymous-auth argument is set to false"
+echo "[PASS] 1.2.2 Ensure that the --basic-auth-file argument is not set"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "cloud/kube-bench"), "master");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.passed, 2);
+    assert.equal(result.data.failed, 1);
+    assert.equal(result.data.checks[1].id, "1.2.1");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("flawfinder wrapper parses risky calls from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "flawfinder", `#!/bin/sh
+echo "app.c:42: [3] (buffer) strcpy: Does not check for buffer overflows"
+echo "app.c:77: [2] (format) printf: If format strings can be influenced by an attacker"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "code-audit/flawfinder"), "src");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /2 risky calls/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.findings[0].file, "app.c");
+    assert.equal(result.data.findings[0].line, 42);
+    assert.equal(result.data.findings[0].level, 3);
+    assert.equal(result.data.findings[1].category, "format");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("otx lookup checks pulses through a local stub and needs an API key", async () => {
+  const http = await import("node:http");
+  const server = http.createServer((request, response) => {
+    response.writeHead(200, { "content-type": "application/json" });
+    response.end(JSON.stringify({
+      pulse_info: {
+        count: 2,
+        pulses: [{ name: "Mirai Botnet" }, { name: "Log4j Exploitation" }],
+      },
+    }));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const oldKey = process.env.CANTA_OTX_API_KEY;
+  const oldUrl = process.env.CANTA_OTX_API_URL;
+  process.env.CANTA_OTX_API_KEY = "test-key";
+  process.env.CANTA_OTX_API_URL = base;
+  try {
+    const modules = await discoverModules(root);
+    const otx = findModule(modules, "threat-intel/otx");
+    assert.ok(otx);
+    const outcome = await runModule(root, otx, "8.8.8.8");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /2 pulses/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.match(result.summary, /2 OTX pulses/);
+    assert.equal(result.data.type, "IPv4");
+    assert.deepEqual(result.data.pulse_names, ["Mirai Botnet", "Log4j Exploitation"]);
+  } finally {
+    if (oldKey === undefined) delete process.env.CANTA_OTX_API_KEY;
+    else process.env.CANTA_OTX_API_KEY = oldKey;
+    if (oldUrl === undefined) delete process.env.CANTA_OTX_API_URL;
+    else process.env.CANTA_OTX_API_URL = oldUrl;
+    await new Promise((resolve) => server.close(resolve));
+  }
+  const modules = await discoverModules(root);
+  const otx = findModule(modules, "threat-intel/otx");
+  const noKey = await runModule(root, otx, "8.8.8.8");
+  assert.equal(noKey.status, "failed");
+});
+
+test("url parser splits a URL into its components", async () => {
+  const modules = await discoverModules(root);
+  const parser = findModule(modules, "lab/url-parser");
+  assert.ok(parser);
+  const outcome = await runModule(root, parser, "https://example.com:8080/a/b?x=1&y=2#frag");
+  assert.equal(outcome.status, "completed");
+  const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+  const result = results.events.find((event) => event.type === "result");
+  assert.equal(result.data.scheme, "https");
+  assert.equal(result.data.host, "example.com");
+  assert.equal(result.data.port, 8080);
+  assert.equal(result.data.path, "/a/b");
+  assert.deepEqual(result.data.query, { x: "1", y: "2" });
+  assert.equal(result.data.fragment, "frag");
+  const invalid = await runModule(root, parser, "not a url");
+  assert.equal(invalid.status, "failed");
+});
+
+test("gau wrapper parses archived URLs from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "gau", `#!/bin/sh
+echo "https://example.com/"
+echo "https://example.com/robots.txt"
+echo "https://example.com/sitemap.xml"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "bug-bounty/gau"), "example.com");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /3 archived URLs/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.deepEqual(result.data.urls, ["https://example.com/", "https://example.com/robots.txt", "https://example.com/sitemap.xml"]);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("fls wrapper parses disk image entries from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "fls", `#!/bin/sh
+echo "r/r 1234:  secret.txt"
+echo "d/d 1235:  documents"
+echo "r/r 1236:  photo.jpg"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "forensics/sleuthkit-fls"), "disk.img");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /3 entries/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.entries[0].name, "secret.txt");
+    assert.equal(result.data.entries[0].inode, 1234);
+    assert.equal(result.data.entries[1].type, "d/d");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("log parser turns access log lines into structured entries", async () => {
+  const { writeFile } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fixture-"));
+  const fixture = path.join(dir, "access.log");
+  await writeFile(fixture, [
+    '127.0.0.1 - - [10/Oct/2024:13:55:36 +0000] "GET /index.html HTTP/1.1" 200 1234',
+    '127.0.0.1 - - [10/Oct/2024:13:56:01 +0000] "GET /missing HTTP/1.1" 404 0',
+    '10.0.0.5 - - [10/Oct/2024:13:57:10 +0000] "POST /login HTTP/1.1" 500 512',
+    "this line is not a log entry",
+    "",
+  ].join("\n"));
+  const modules = await discoverModules(root);
+  const parser = findModule(modules, "incident-response/log-parser");
+  assert.ok(parser);
+  const outcome = await runModule(root, parser, fixture);
+  assert.equal(outcome.status, "completed");
+  const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+  const result = results.events.find((event) => event.type === "result");
+  assert.equal(result.data.total, 3);
+  assert.equal(result.data.by_status["2xx"], 1);
+  assert.equal(result.data.by_status["4xx"], 1);
+  assert.equal(result.data.by_status["5xx"], 1);
+  assert.equal(result.data.entries[0].method, "GET");
+  assert.equal(result.data.entries[2].path, "/login");
+  const invalid = await runModule(root, parser, path.join(dir, "missing.log"));
+  assert.equal(invalid.status, "failed");
+});

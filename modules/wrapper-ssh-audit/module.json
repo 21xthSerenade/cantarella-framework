@@ -1,0 +1,21 @@
+{
+  "category": "network",
+  "core_api": "^0.1.0",
+  "description": "Audits an SSH server with ssh-audit and reports the recommendations found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "ssh-audit",
+      "install_hint": "Install ssh-audit from your distribution packages or with pipx install ssh-audit.",
+      "name": "ssh-audit"
+    }
+  ],
+  "id": "network/ssh-audit",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "ssh-audit",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

@@ -1,0 +1,21 @@
+{
+  "category": "code-audit",
+  "core_api": "^0.1.0",
+  "description": "Audits C and C++ code with Flawfinder and reports the risky calls found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "flawfinder",
+      "install_hint": "Install Flawfinder from your distribution packages or with pipx install flawfinder.",
+      "name": "Flawfinder"
+    }
+  ],
+  "id": "code-audit/flawfinder",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Flawfinder",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

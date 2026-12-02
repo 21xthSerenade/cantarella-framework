@@ -1,0 +1,14 @@
+{
+  "category": "threat-intel",
+  "core_api": "^0.1.0",
+  "description": "Looks up an IP or domain in AlienVault OTX and reports the threat pulses that mention it.",
+  "entry": "index.mjs",
+  "id": "threat-intel/otx",
+  "kind": "native",
+  "maintenance": "active",
+  "name": "OTX Lookup",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

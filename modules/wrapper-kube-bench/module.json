@@ -1,0 +1,21 @@
+{
+  "category": "cloud",
+  "core_api": "^0.1.0",
+  "description": "Runs CIS Kubernetes benchmarks with kube-bench and reports passing and failing checks.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "kube-bench",
+      "install_hint": "Install kube-bench from your distribution packages or the aquasecurity releases.",
+      "name": "kube-bench"
+    }
+  ],
+  "id": "cloud/kube-bench",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "kube-bench",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

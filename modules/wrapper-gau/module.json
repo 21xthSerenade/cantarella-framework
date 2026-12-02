@@ -1,0 +1,21 @@
+{
+  "category": "bug-bounty",
+  "core_api": "^0.1.0",
+  "description": "Lists archived URLs for a domain from the Wayback Machine with gau.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "gau",
+      "install_hint": "Install gau with go install github.com/lc/gau/v2/cmd/gau@latest.",
+      "name": "gau"
+    }
+  ],
+  "id": "bug-bounty/gau",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "gau",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

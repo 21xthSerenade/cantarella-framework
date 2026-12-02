@@ -1,0 +1,14 @@
+{
+  "category": "lab",
+  "core_api": "^0.1.0",
+  "description": "Parses a URL into scheme, host, port, path, query parameters, and fragment.",
+  "entry": "index.mjs",
+  "id": "lab/url-parser",
+  "kind": "native",
+  "maintenance": "active",
+  "name": "URL Parser",
+  "options": [],
+  "risk": "info",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

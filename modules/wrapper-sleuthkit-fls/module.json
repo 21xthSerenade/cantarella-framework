@@ -1,0 +1,21 @@
+{
+  "category": "forensics",
+  "core_api": "^0.1.0",
+  "description": "Lists files in a disk image with The Sleuth Kit fls and reports the entries found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "fls",
+      "install_hint": "Install The Sleuth Kit from your distribution packages.",
+      "name": "The Sleuth Kit"
+    }
+  ],
+  "id": "forensics/sleuthkit-fls",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Sleuth Kit fls",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}
