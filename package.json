@@ -12,12 +12,12 @@
   },
   "name": "cantarella-framework",
   "scripts": {
-    "build": "tsc -b packages/core packages/module-sdk packages/cli",
+    "build": "tsc -b packages/core packages/module-sdk packages/gui packages/cli",
     "start": "node packages/cli/dist/cli.js",
     "test": "npm run build && node --test tests/*.test.mjs"
   },
   "type": "module",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "workspaces": [
     "packages/*"
   ]

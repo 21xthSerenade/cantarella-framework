@@ -63,3 +63,32 @@ test("port scanner finds a local open port and history/report work", async () =>
     server.close();
   }
 });
+
+test("gui server serves status and runs hello", async () => {
+  const { createGuiServer } = await import("../packages/gui/dist/index.js");
+  const server = createGuiServer(root);
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const page = await (await fetch(`${base}/`)).text();
+    assert.match(page, /Cantarella Framework/);
+    const status = await (await fetch(`${base}/api/status`)).json();
+    assert.ok(status.modules.some((module) => module.id === "hello"));
+    assert.ok(status.categories.some((category) => category.id === "exploitation" && category.risk === "high"));
+    const started = await (await fetch(`${base}/api/run`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ module_id: "hello", target: "example.com", options: {} }),
+    })).json();
+    let job;
+    for (let i = 0; i < 40; i += 1) {
+      job = await (await fetch(`${base}/api/jobs/${started.job_id}`)).json();
+      if (job.status !== "running") break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    assert.equal(job.status, "completed");
+    assert.match(job.summary, /example\.com/);
+  } finally {
+    server.close();
+  }
+});

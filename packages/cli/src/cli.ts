@@ -20,7 +20,7 @@ process.stdout.on("error", (error: NodeJS.ErrnoException) => {
   throw error;
 });
 
-const VERSION = "0.2.0";
+const VERSION = "0.3.0";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
 function banner(): string {
@@ -49,6 +49,7 @@ Usage:
   canta history                 Show recent runs
   canta report [--format html]  Write a report for the latest run
   canta update tools            Check internal tools for updates
+  canta gui [--port 7331]       Open the local web GUI
   canta help                    Show this help
 `);
 }
@@ -208,6 +209,19 @@ async function main(argv: string[]): Promise<number> {
   }
   if (command === "doctor") {
     await doctor(modules);
+    return 0;
+  }
+  if (command === "gui") {
+    let port = 7331;
+    const args = argv.slice(1);
+    for (let i = 0; i < args.length; i += 1) {
+      if (args[i] === "--port") port = Number(args[i + 1] ?? port);
+    }
+    const { startGui } = await import("../../gui/dist/index.js");
+    const url = await startGui(ROOT, port);
+    console.log(`Cantarella GUI: ${url}`);
+    console.log("Press Ctrl+C to stop.");
+    await new Promise(() => {});
     return 0;
   }
   if (command === "update" && subcommand === "tools") {
