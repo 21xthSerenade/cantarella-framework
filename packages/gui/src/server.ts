@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import http from "node:http";
 import {
   CATEGORIES,
+  checkForUpdate,
   correlate,
   discoverModules,
   findModule,
@@ -102,8 +103,8 @@ export function createGuiServer(root: string): http.Server {
           }
         }
         sendJson(response, 200, {
-          version: "0.6.0",
-          update_message: "Internal tools are up to date.",
+          version: "0.7.0",
+          update_message: (await checkForUpdate("0.7.0")).message,
           categories: CATEGORIES,
           modules: modules.map(({ manifest }) => manifest),
           external_tools: [...tools.values()],

@@ -6,10 +6,12 @@ import { fileURLToPath } from "node:url";
 import {
   CATEGORIES,
   discoverModules,
+  checkForUpdate,
   correlate,
   createModuleTemplate,
   diffRuns,
   findModule,
+  installLatest,
   installModuleFromFolder,
   installModuleFromNpm,
   listHistory,
@@ -26,7 +28,7 @@ process.stdout.on("error", (error: NodeJS.ErrnoException) => {
   throw error;
 });
 
-const VERSION = "0.6.0";
+const VERSION = "0.7.0";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
 function banner(): string {
@@ -61,6 +63,7 @@ Usage:
   canta correlate               Merge run results into a target map
   canta diff [older] [newer]    Compare two runs
   canta update tools            Check internal tools for updates
+  canta update core [--check]   Update Cantarella itself from npm
   canta gui [--port 7331]       Open the local web GUI
   canta help                    Show this help
 `);
@@ -293,6 +296,13 @@ async function main(argv: string[]): Promise<number> {
     console.log("Press Ctrl+C to stop.");
     await new Promise(() => {});
     return 0;
+  }
+  if (command === "update" && subcommand === "core") {
+    const status = await checkForUpdate(VERSION);
+    console.log(status.message);
+    if (!status.update_available || rest.includes("--check")) return 0;
+    console.log("Installing the latest Cantarella from npm...");
+    return installLatest();
   }
   if (command === "update" && subcommand === "tools") {
     console.log("[i] Checking internal tools...");

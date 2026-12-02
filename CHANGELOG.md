@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0
+
+- Self-update: `canta update core` checks npm and installs the latest release; the GUI banner reports real update status. GitHub Actions workflow publishes tagged releases to npm.
+
 ## 0.6.0
 
 - Public-release preparation: npm package metadata, install and security documentation, changelog, and a workspace that defaults to the current directory for global installs.

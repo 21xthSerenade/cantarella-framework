@@ -13,3 +13,4 @@ export {
   type InstalledModule,
 } from "./install.js";
 export { createModuleTemplate, type TemplateName } from "./scaffold.js";
+export { checkForUpdate, installLatest, type UpdateStatus } from "./update.js";

@@ -162,3 +162,22 @@ test("correlation, diff, log analyzer, and report templates work", async () => {
   assert.match(await readFile(report, "utf8"), /## Timeline/);
   await assert.rejects(() => diffRuns(root, "missing-run", outcome.runId));
 });
+
+test("update check reports a newer npm version", async () => {
+  const http = await import("node:http");
+  const server = http.createServer((request, response) => {
+    response.writeHead(200, { "content-type": "application/json" });
+    response.end(JSON.stringify({ version: "9.9.9" }));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  process.env.CANTA_REGISTRY_URL = `http://127.0.0.1:${server.address().port}/latest`;
+  try {
+    const { checkForUpdate } = await import("../packages/core/dist/index.js");
+    const status = await checkForUpdate("0.7.0");
+    assert.equal(status.update_available, true);
+    assert.equal(status.latest, "9.9.9");
+  } finally {
+    delete process.env.CANTA_REGISTRY_URL;
+    server.close();
+  }
+});
