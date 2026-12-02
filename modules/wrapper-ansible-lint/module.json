@@ -1,0 +1,21 @@
+{
+  "category": "automation",
+  "core_api": "^0.1.0",
+  "description": "Lints Ansible playbooks with ansible-lint and reports the findings.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "ansible-lint",
+      "install_hint": "Install ansible-lint from your distribution packages or with pipx install ansible-lint.",
+      "name": "ansible-lint"
+    }
+  ],
+  "id": "automation/ansible-lint",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "ansible-lint",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

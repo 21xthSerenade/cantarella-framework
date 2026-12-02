@@ -1,0 +1,21 @@
+{
+  "category": "internal",
+  "core_api": "^0.1.0",
+  "description": "Lists SMB shares on a host with smbclient and reports what it found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "smbclient",
+      "install_hint": "Install smbclient from your distribution packages (samba-client).",
+      "name": "smbclient"
+    }
+  ],
+  "id": "internal/smbclient",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "smbclient",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

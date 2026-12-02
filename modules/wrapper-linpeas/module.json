@@ -1,0 +1,21 @@
+{
+  "category": "exploitation",
+  "core_api": "^0.1.0",
+  "description": "Runs linpeas.sh privilege escalation enumeration and reports the sections it found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "linpeas.sh",
+      "install_hint": "Install linpeas.sh from the PEASS-ng releases.",
+      "name": "linpeas"
+    }
+  ],
+  "id": "exploitation/linpeas",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "linpeas",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

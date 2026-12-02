@@ -1,0 +1,28 @@
+{
+  "category": "wireless",
+  "core_api": "^0.1.0",
+  "description": "Attacks wireless networks with wifite and reports the networks it cracked.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "wifite",
+      "install_hint": "Install wifite from your distribution packages.",
+      "name": "wifite"
+    }
+  ],
+  "id": "wireless/wifite",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "wifite",
+  "options": [
+    {
+      "default": "wordlist.txt",
+      "description": "Password wordlist file.",
+      "name": "wordlist",
+      "type": "string"
+    }
+  ],
+  "risk": "high",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

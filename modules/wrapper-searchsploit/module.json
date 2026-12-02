@@ -1,0 +1,21 @@
+{
+  "category": "exploitation",
+  "core_api": "^0.1.0",
+  "description": "Searches Exploit-DB with searchsploit and reports matching exploits.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "searchsploit",
+      "install_hint": "Install searchsploit from your distribution packages (exploitdb).",
+      "name": "searchsploit"
+    }
+  ],
+  "id": "exploitation/searchsploit",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "searchsploit",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

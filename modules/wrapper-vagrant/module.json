@@ -1,0 +1,21 @@
+{
+  "category": "automation",
+  "core_api": "^0.1.0",
+  "description": "Lists Vagrant machines and their states.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "vagrant",
+      "install_hint": "Install Vagrant from your distribution packages or the HashiCorp releases.",
+      "name": "Vagrant"
+    }
+  ],
+  "id": "automation/vagrant",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Vagrant Status",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

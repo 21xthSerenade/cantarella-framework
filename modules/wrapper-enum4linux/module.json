@@ -1,0 +1,21 @@
+{
+  "category": "internal",
+  "core_api": "^0.1.0",
+  "description": "Enumerates users, groups, and shares on a Windows host with enum4linux.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "enum4linux",
+      "install_hint": "Install enum4linux from your distribution packages.",
+      "name": "enum4linux"
+    }
+  ],
+  "id": "internal/enum4linux",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "enum4linux",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

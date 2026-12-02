@@ -1,0 +1,28 @@
+{
+  "category": "wireless",
+  "core_api": "^0.1.0",
+  "description": "Captures WPA handshakes and PMKIDs with hcxdumptool and reports what it captured.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "hcxdumptool",
+      "install_hint": "Install hcxdumptool from your distribution packages.",
+      "name": "hcxdumptool"
+    }
+  ],
+  "id": "wireless/hcxdumptool",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "hcxdumptool",
+  "options": [
+    {
+      "default": "wlan0mon",
+      "description": "Wireless interface in monitor mode.",
+      "name": "interface",
+      "type": "string"
+    }
+  ],
+  "risk": "high",
+  "schema_version": 1,
+  "version": "0.1.0"
+}
