@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "automation/workflow-plan",
+  "name": "Workflow Plan",
+  "version": "0.1.0",
+  "category": "automation",
+  "kind": "native",
+  "risk": "info",
+  "description": "Validates and summarizes a JSON workflow plan of Cantarella modules.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": []
+}

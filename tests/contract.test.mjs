@@ -279,3 +279,29 @@ test("apk, wifi, banner, and cve modules are discovered; apk and banner run loca
     server.close();
   }
 });
+
+test("evidence, workflow, exploit-reference, and cookie modules are discovered and run locally", async () => {
+  const modules = await discoverModules(root);
+  for (const id of ["reporting/evidence-indexer", "automation/workflow-plan", "exploitation/exploit-reference", "web/cookie-checker"]) {
+    assert.ok(findModule(modules, id), id);
+  }
+  const { writeFile } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-evidence-"));
+  await writeFile(path.join(dir, "note.txt"), "evidence");
+  assert.equal((await runModule(root, findModule(modules, "reporting/evidence-indexer"), dir)).status, "completed");
+  const planFile = path.join(dir, "plan.json");
+  await writeFile(planFile, JSON.stringify({ name: "demo", steps: [{ module: "hello", target: "example.com" }] }));
+  assert.equal((await runModule(root, findModule(modules, "automation/workflow-plan"), planFile)).status, "completed");
+  const http = await import("node:http");
+  const server = http.createServer((req, res) => {
+    res.setHeader("set-cookie", "session=demo; Path=/");
+    res.end("ok");
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const outcome = await runModule(root, findModule(modules, "web/cookie-checker"), `http://127.0.0.1:${server.address().port}/`);
+    assert.equal(outcome.status, "completed");
+  } finally {
+    server.close();
+  }
+});

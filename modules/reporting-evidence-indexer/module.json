@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "reporting/evidence-indexer",
+  "name": "Evidence Indexer",
+  "version": "0.1.0",
+  "category": "reporting",
+  "kind": "native",
+  "risk": "info",
+  "description": "Indexes local evidence files with sizes and SHA-256 hashes.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": []
+}

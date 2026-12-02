@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0
+
+- New modules: evidence indexer, workflow plan validator, Exploit-DB reference search through searchsploit, and cookie security checker.
+
 ## 1.0.0
 
 - First stable release: CLI and local GUI sharing one engine, 22 modules across the framework categories, module installation and templates, correlation, reports, and self-update through npm.
