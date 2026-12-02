@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.0
+
+- New modules: APK info, Wi-Fi scan through nmcli, service banner grabber, and CVE lookup through NVD.
+
 ## 0.10.0
 
 - New native modules: package audit, bug bounty scope checker, incident timeline builder, and cloud config checker.

@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "internal/service-banner",
+  "name": "Service Banner",
+  "version": "0.1.0",
+  "category": "internal",
+  "kind": "native",
+  "risk": "low",
+  "description": "Connects to a host and port and records the service banner.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": [
+    {
+      "name": "send",
+      "type": "string",
+      "description": "Optional text to send after connecting.",
+      "default": ""
+    }
+  ]
+}

@@ -251,3 +251,31 @@ test("devsecops, scope, timeline, and cloud modules run locally", async () => {
   await writeFile(cloudFile, "[default]\nregion = ap-southeast-3\noutput = json\n");
   assert.equal((await runModule(root, findModule(modules, "cloud/config-checker"), cloudFile)).status, "completed");
 });
+
+test("apk, wifi, banner, and cve modules are discovered; apk and banner run locally", async () => {
+  const modules = await discoverModules(root);
+  for (const id of ["mobile/apk-info", "wireless/wifi-scan", "internal/service-banner", "vuln-management/cve-lookup"]) {
+    assert.ok(findModule(modules, id), id);
+  }
+  const { execFile } = await import("node:child_process");
+  const { promisify } = await import("node:util");
+  const { mkdir, writeFile } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-apk-"));
+  await mkdir(path.join(dir, "lib", "arm64-v8a"), { recursive: true });
+  await writeFile(path.join(dir, "AndroidManifest.xml"), "manifest");
+  await writeFile(path.join(dir, "classes.dex"), "dex");
+  await writeFile(path.join(dir, "lib", "arm64-v8a", "libdemo.so"), "so");
+  const apk = path.join(dir, "demo.apk");
+  await promisify(execFile)("zip", ["-qr", apk, "AndroidManifest.xml", "classes.dex", "lib"], { cwd: dir });
+  assert.equal((await runModule(root, findModule(modules, "mobile/apk-info"), apk)).status, "completed");
+
+  const net = await import("node:net");
+  const server = net.createServer((socket) => socket.end("SSH-2.0-Demo\r\n"));
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const outcome = await runModule(root, findModule(modules, "internal/service-banner"), `127.0.0.1:${server.address().port}`);
+    assert.equal(outcome.status, "completed");
+  } finally {
+    server.close();
+  }
+});

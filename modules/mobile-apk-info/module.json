@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "mobile/apk-info",
+  "name": "APK Info",
+  "version": "0.1.0",
+  "category": "mobile",
+  "kind": "native",
+  "risk": "low",
+  "description": "Inspects a local APK archive structure, DEX files, native libraries, and signing files.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": []
+}

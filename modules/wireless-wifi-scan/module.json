@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "wireless/wifi-scan",
+  "name": "Wi-Fi Scan",
+  "version": "0.1.0",
+  "category": "wireless",
+  "kind": "wrapper",
+  "risk": "low",
+  "description": "Lists nearby Wi-Fi networks through NetworkManager nmcli.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": [],
+  "external_tools": [
+    {
+      "name": "NetworkManager",
+      "command": "nmcli",
+      "install_hint": "Install NetworkManager (nmcli) from your distribution packages."
+    }
+  ]
+}

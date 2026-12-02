@@ -103,8 +103,8 @@ export function createGuiServer(root: string): http.Server {
           }
         }
         sendJson(response, 200, {
-          version: "0.10.0",
-          update_message: (await checkForUpdate("0.10.0")).message,
+          version: "0.11.0",
+          update_message: (await checkForUpdate("0.11.0")).message,
           categories: CATEGORIES,
           modules: modules.map(({ manifest }) => manifest),
           external_tools: [...tools.values()],
