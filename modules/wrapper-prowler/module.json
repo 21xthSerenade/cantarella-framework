@@ -1,0 +1,21 @@
+{
+  "category": "cloud",
+  "core_api": "^0.1.0",
+  "description": "Runs a Prowler cloud security audit and reports passing and failing checks.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "prowler",
+      "install_hint": "Install prowler from your distribution packages or with pipx install prowler.",
+      "name": "Prowler"
+    }
+  ],
+  "id": "cloud/prowler",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Prowler",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

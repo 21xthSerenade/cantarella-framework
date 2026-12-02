@@ -1,0 +1,28 @@
+{
+  "category": "wireless",
+  "core_api": "^0.1.0",
+  "description": "Cracks a Wi-Fi handshake capture with Aircrack-ng and reports the key when found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "aircrack-ng",
+      "install_hint": "Install aircrack-ng from your distribution packages.",
+      "name": "Aircrack-ng"
+    }
+  ],
+  "id": "wireless/aircrack-ng",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Aircrack-ng",
+  "options": [
+    {
+      "default": "/usr/share/wordlists/rockyou.txt",
+      "description": "Wordlist used to crack the handshake.",
+      "name": "wordlist",
+      "type": "string"
+    }
+  ],
+  "risk": "medium",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.0
+
+- New modules: Aircrack-ng handshake cracking, NetExec internal enumeration, Prowler cloud audit, and IPv4 subnet calculator.
+
 ## 1.5.0
 
 - New modules: Lynis system audit, Semgrep static analysis, ExifTool metadata reader, and CVSS 3.1 base score calculator.

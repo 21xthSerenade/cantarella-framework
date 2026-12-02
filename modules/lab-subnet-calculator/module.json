@@ -1,0 +1,14 @@
+{
+  "category": "lab",
+  "core_api": "^0.1.0",
+  "description": "Calculates network, broadcast, range, and host counts for an IPv4 CIDR.",
+  "entry": "index.mjs",
+  "id": "lab/subnet-calculator",
+  "kind": "native",
+  "maintenance": "active",
+  "name": "Subnet Calculator",
+  "options": [],
+  "risk": "info",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

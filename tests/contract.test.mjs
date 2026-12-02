@@ -587,3 +587,113 @@ test("cvss calculator scores known vectors", async () => {
   const invalid = await runModule(root, cvss, "not-a-vector");
   assert.equal(invalid.status, "failed");
 });
+
+test("aircrack-ng, netexec, prowler wrappers and subnet calculator are discovered", async () => {
+  const modules = await discoverModules(root);
+  for (const id of ["wireless/aircrack-ng", "internal/netexec", "cloud/prowler"]) {
+    const found = findModule(modules, id);
+    assert.ok(found, id);
+    assert.equal(found.manifest.kind, "wrapper");
+    assert.ok(found.manifest.external_tools?.length, id);
+  }
+  const subnet = findModule(modules, "lab/subnet-calculator");
+  assert.ok(subnet);
+  assert.equal(subnet.manifest.kind, "native");
+});
+
+test("aircrack-ng wrapper parses a found key from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "aircrack-ng", `#!/bin/sh
+echo "Reading packets, please wait..."
+echo "KEY FOUND! [ hunter2 ]"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "wireless/aircrack-ng"), "capture.cap");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /key found/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.key_found, true);
+    assert.equal(result.data.key, "hunter2");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("netexec wrapper parses hosts from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "nxc", `#!/bin/sh
+echo "SMB 192.168.1.10 445 DC01 [*] Windows 10 Build 19045"
+echo "SMB 192.168.1.11 445 WEB01 [*] Windows Server 2022 Build 20348"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "internal/netexec"), "192.168.1.0/24");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /2 hosts/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.hosts[0].host, "192.168.1.10");
+    assert.equal(result.data.hosts[0].name, "DC01");
+    assert.equal(result.data.hosts[1].port, 445);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("prowler wrapper parses check results from a fake binary", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "prowler", `#!/bin/sh
+echo "PASS cloudtrail_enabled: CloudTrail is enabled"
+echo "FAIL s3_public_access: S3 bucket allows public access"
+echo "PASS iam_mfa_enabled: MFA is enabled"
+`);
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "cloud/prowler"), "aws");
+    assert.equal(outcome.status, "completed");
+    assert.match(outcome.summary, /1 failing, 2 passing/);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.match(result.summary, /1 failing and 2 passing/);
+    assert.equal(result.data.failed, 1);
+    assert.equal(result.data.passed, 2);
+    assert.equal(result.data.findings[1].status, "FAIL");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("subnet calculator computes network details for known CIDRs", async () => {
+  const modules = await discoverModules(root);
+  const subnet = findModule(modules, "lab/subnet-calculator");
+  assert.ok(subnet);
+  const cases = [
+    ["192.168.1.0/24", "192.168.1.0", "192.168.1.255", "192.168.1.1", "192.168.1.254", 256, 254],
+    ["10.0.0.0/8", "10.0.0.0", "10.255.255.255", "10.0.0.1", "10.255.255.254", 16777216, 16777214],
+    ["192.168.1.5/24", "192.168.1.0", "192.168.1.255", "192.168.1.1", "192.168.1.254", 256, 254],
+    ["192.168.1.1/32", "192.168.1.1", "192.168.1.1", "192.168.1.1", "192.168.1.1", 1, 1],
+    ["192.168.1.0/31", "192.168.1.0", "192.168.1.1", "192.168.1.0", "192.168.1.1", 2, 2],
+  ];
+  for (const [input, network, broadcast, first, last, total, usable] of cases) {
+    const outcome = await runModule(root, subnet, input);
+    assert.equal(outcome.status, "completed", input);
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.network, network, input);
+    assert.equal(result.data.broadcast, broadcast, input);
+    assert.equal(result.data.first_host, first, input);
+    assert.equal(result.data.last_host, last, input);
+    assert.equal(result.data.total_hosts, total, input);
+    assert.equal(result.data.usable_hosts, usable, input);
+  }
+  const invalid = await runModule(root, subnet, "999.1.1.0/24");
+  assert.equal(invalid.status, "failed");
+});
