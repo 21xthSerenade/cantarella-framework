@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import http from "node:http";
 import {
   CATEGORIES,
+  correlate,
   discoverModules,
   findModule,
   listHistory,
@@ -60,7 +61,7 @@ export function createGuiServer(root: string): http.Server {
           }
         }
         sendJson(response, 200, {
-          version: "0.4.0",
+          version: "0.5.0",
           update_message: "Internal tools are up to date.",
           categories: CATEGORIES,
           modules: modules.map(({ manifest }) => manifest),
@@ -112,6 +113,12 @@ export function createGuiServer(root: string): http.Server {
           return;
         }
         sendJson(response, 200, job);
+        return;
+      }
+
+      if (request.method === "GET" && url.pathname === "/api/correlation") {
+        const { correlation } = await correlate(root);
+        sendJson(response, 200, correlation);
         return;
       }
 

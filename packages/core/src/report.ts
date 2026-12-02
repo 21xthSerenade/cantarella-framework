@@ -10,10 +10,21 @@ function escapeHtml(value: string): string {
     .replaceAll('"', "&quot;");
 }
 
+export type ReportTemplate = "standard" | "pentest" | "audit" | "incident" | "bug-bounty";
+
+const TEMPLATE_SECTIONS: Record<ReportTemplate, string[]> = {
+  standard: [],
+  pentest: ["Scope", "Methodology", "Findings", "Recommendations"],
+  audit: ["Scope", "Controls reviewed", "Findings", "Recommendations"],
+  incident: ["Timeline", "Indicators", "Impact", "Containment", "Lessons learned"],
+  "bug-bounty": ["Summary", "Steps to reproduce", "Impact", "Suggested fix"],
+};
+
 export async function writeReport(
   root: string,
   format: "markdown" | "html",
   runId?: string,
+  template: ReportTemplate = "standard",
 ): Promise<string> {
   const { record, results } = await readRunResults(root, runId);
   const events = Array.isArray(results.events) ? results.events : [];
@@ -34,6 +45,7 @@ export async function writeReport(
       "",
       record.summary,
       "",
+      ...TEMPLATE_SECTIONS[template].flatMap((section) => [`## ${section}`, "", "_To be completed._", ""]),
       `## Events`,
       "",
       "```json",
@@ -58,8 +70,10 @@ export async function writeReport(
 <li>Status: ${escapeHtml(record.status)}</li>
 <li>Finished: ${escapeHtml(record.finished_at)}</li>
 </ul>
+<p>Template: ${template}</p>
 <h2>Summary</h2>
 <p>${escapeHtml(record.summary)}</p>
+${TEMPLATE_SECTIONS[template].map((section) => `<h2>${section}</h2><p><em>To be completed.</em></p>`).join("\n")}
 <h2>Events</h2>
 <pre>${escapeHtml(JSON.stringify(events, null, 2))}</pre>
 </body>

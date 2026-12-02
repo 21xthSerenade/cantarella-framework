@@ -6,7 +6,9 @@ import { fileURLToPath } from "node:url";
 import {
   CATEGORIES,
   discoverModules,
+  correlate,
   createModuleTemplate,
+  diffRuns,
   findModule,
   installModuleFromFolder,
   installModuleFromNpm,
@@ -24,7 +26,7 @@ process.stdout.on("error", (error: NodeJS.ErrnoException) => {
   throw error;
 });
 
-const VERSION = "0.4.0";
+const VERSION = "0.5.0";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
 function banner(): string {
@@ -54,7 +56,10 @@ Usage:
   canta run <id> --target <t>   Run a module
   canta doctor                  Check the local setup
   canta history                 Show recent runs
-  canta report [--format html]  Write a report for the latest run
+  canta report [--format html] [--template pentest]
+                                Write a report for the latest run
+  canta correlate               Merge run results into a target map
+  canta diff [older] [newer]    Compare two runs
   canta update tools            Check internal tools for updates
   canta gui [--port 7331]       Open the local web GUI
   canta help                    Show this help
@@ -236,12 +241,40 @@ async function main(argv: string[]): Promise<number> {
   if (command === "report") {
     let format: "markdown" | "html" = "markdown";
     let runId: string | undefined;
+    let template = "standard";
     for (let i = 0; i < argv.length; i += 1) {
       if (argv[i] === "--format" && argv[i + 1] === "html") format = "html";
       if (argv[i] === "--run") runId = argv[i + 1];
+      if (argv[i] === "--template") template = argv[i + 1] ?? template;
     }
-    const file = await writeReport(ROOT, format, runId);
+    const file = await writeReport(
+      ROOT,
+      format,
+      runId,
+      template as "standard" | "pentest" | "audit" | "incident" | "bug-bounty",
+    );
     console.log(`Report: ${file}`);
+    return 0;
+  }
+  if (command === "correlate") {
+    const { correlation, jsonPath, mapPath } = await correlate(ROOT);
+    console.log(
+      `Correlated ${correlation.runs} runs: ${correlation.hosts.length} hosts, ` +
+        `${correlation.open_ports.length} open ports, ${correlation.subdomains.length} subdomains, ` +
+        `${correlation.findings.length} findings.`,
+    );
+    console.log(`Correlation: ${jsonPath}`);
+    console.log(`Target map: ${mapPath}`);
+    return 0;
+  }
+  if (command === "diff") {
+    const result = await diffRuns(ROOT, argv[1], argv[2]);
+    console.log(`Older: ${result.older.run_id} (${result.older.module_id}, ${result.older.target})`);
+    console.log(`Newer: ${result.newer.run_id} (${result.newer.module_id}, ${result.newer.target})`);
+    console.log(`Added ports: ${result.added_ports.join(", ") || "-"}`);
+    console.log(`Removed ports: ${result.removed_ports.join(", ") || "-"}`);
+    console.log(`Added subdomains: ${result.added_subdomains.join(", ") || "-"}`);
+    console.log(`Removed subdomains: ${result.removed_subdomains.join(", ") || "-"}`);
     return 0;
   }
   if (command === "doctor") {

@@ -2,7 +2,7 @@
 
 Cantarella is a modular security framework with a clean interactive CLI and a local GUI. The core manages modules, targets, runs, results, and reports. Modules do the actual work, either as native modules or as wrappers around mature external tools.
 
-> Phase 3 module ecosystem: interactive CLI and local GUI sharing one engine, SQLite run index, Markdown/HTML reports, native and wrapper modules, third-party module installation from folders or npm with SHA-256 checksums, and TypeScript/Python/Go module templates.
+> Phase 4 correlation and blue team: interactive CLI and local GUI sharing one engine, result correlation with a target map, run diffs, log analysis and IOC extraction modules, report templates, and a third-party module ecosystem with checksums.
 
 ## Quick start
 
@@ -31,6 +31,11 @@ node packages/cli/dist/cli.js modules create recon/my-module --template python
 node packages/cli/dist/cli.js modules install ./path/to/module
 node packages/cli/dist/cli.js modules install npm:some-cantarella-module
 node packages/cli/dist/cli.js modules verify
+node packages/cli/dist/cli.js correlate
+node packages/cli/dist/cli.js diff
+node packages/cli/dist/cli.js report --template pentest
+node packages/cli/dist/cli.js run blue-team/log-analyzer --target ./auth.log
+node packages/cli/dist/cli.js run threat-intel/ioc-extractor --target ./notes.txt
 ```
 
 Run results are saved as human-readable JSON under `.cantarella/runs/`, indexed in `.cantarella/index.sqlite`, with the raw module output kept beside them as evidence. Reports are written to `.cantarella/reports/`.

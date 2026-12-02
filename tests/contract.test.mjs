@@ -127,3 +127,24 @@ test("python template module runs through the core", async () => {
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test("correlation, diff, log analyzer, and report templates work", async () => {
+  const { correlate, diffRuns, writeReport } = await import("../packages/core/dist/index.js");
+  const { writeFile } = await import("node:fs/promises");
+  const logPath = path.join(os.tmpdir(), `cantarella-auth-${Date.now()}.log`);
+  await writeFile(logPath, Array.from({ length: 12 }, () =>
+    "Failed password for root from 203.0.113.7 port 22 ssh2").join("\n"));
+  const modules = await discoverModules(root);
+  const analyzer = findModule(modules, "blue-team/log-analyzer");
+  assert.ok(analyzer);
+  const outcome = await runModule(root, analyzer, logPath);
+  assert.equal(outcome.status, "completed");
+  assert.match(outcome.summary, /12 failed logins/);
+  const { correlation, mapPath } = await correlate(root);
+  assert.ok(correlation.runs >= 1);
+  assert.ok(correlation.findings.some((finding) => finding.title.includes("failed logins")));
+  assert.match(await readFile(mapPath, "utf8"), /Target Map/);
+  const report = await writeReport(root, "markdown", outcome.runId, "incident");
+  assert.match(await readFile(report, "utf8"), /## Timeline/);
+  await assert.rejects(() => diffRuns(root, "missing-run", outcome.runId));
+});

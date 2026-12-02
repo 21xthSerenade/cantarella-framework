@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "threat-intel/ioc-extractor",
+  "name": "IOC Extractor",
+  "version": "0.1.0",
+  "category": "threat-intel",
+  "kind": "native",
+  "risk": "low",
+  "description": "Extracts IPs, domains, URLs, emails, and hashes from a local file.",
+  "entry": "index.mjs",
+  "core_api": "^0.1.0",
+  "maintenance": "active",
+  "options": []
+}
