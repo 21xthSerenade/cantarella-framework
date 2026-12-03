@@ -257,16 +257,28 @@ export interface PaletteRow {
 // Display rows for the palette popup: group headers (Categories,
 // Modules, Commands), the matching entries in order, and a "N more"
 // row when the list is capped. At most maxRows entries are shown.
+// The window scrolls so the selected entry stays visible: it is
+// centered on the selection when possible, clamped to the list ends.
+// A "N more above" row marks entries hidden above the window.
 export function paletteRows(
   filtered: PaletteEntry[],
   selected: number,
   maxRows = 10,
 ): PaletteRow[] {
   const rows: PaletteRow[] = [];
-  let shown = 0;
+  const total = filtered.length;
+  if (total === 0) return rows;
+  const safeSelected = Math.min(Math.max(0, selected), total - 1);
+  const start = Math.min(
+    Math.max(0, safeSelected - Math.floor(maxRows / 2)),
+    Math.max(0, total - maxRows),
+  );
+  const end = Math.min(total, start + maxRows);
+  if (start > 0) {
+    rows.push({ kind: "more", text: `▲ ${start} more above` });
+  }
   let lastKind = "";
-  for (let i = 0; i < filtered.length; i += 1) {
-    if (shown >= maxRows) break;
+  for (let i = start; i < end; i += 1) {
     const entry = filtered[i];
     if (entry.kind !== lastKind) {
       rows.push({
@@ -276,11 +288,10 @@ export function paletteRows(
       });
       lastKind = entry.kind;
     }
-    rows.push({ kind: "entry", text: entry.label, entry, selected: i === selected });
-    shown += 1;
+    rows.push({ kind: "entry", text: entry.label, entry, selected: i === safeSelected });
   }
-  if (filtered.length > shown) {
-    rows.push({ kind: "more", text: `${filtered.length - shown} more` });
+  if (end < total) {
+    rows.push({ kind: "more", text: `${total - end} more` });
   }
   return rows;
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.2
+
+- Fix the command palette scroll bug: the `/` palette always rendered from the first entry, so once the selection moved past the tenth entry the highlight vanished and the list looked frozen. The palette now windows its list around the selection, like the main menu, with a more above indicator when entries are hidden above the window. Covered by a regression test that checks the selected entry stays visible at several depths in the list. No new modules.
+
 ## 1.23.1
 
 - Fix the Go install bug in the tool install manager: Go module paths in the manifests already ended in `@latest` while the install and update builders appended `@latest` themselves, so a Go install would run `go install <module>@latest@latest` and fail. All 58 Go module fields across 19 manifests now store the bare module path, and the builders strip a trailing `@latest` defensively so third party modules with the same mistake still build a correct command. The fix is covered by regression tests, including a check that no repo module field ends in `@latest` and a check that the real nuclei recipe on Termux builds a single `@latest` command. Also updated the README security model and module system lines that still said external tools are never installed or updated by the framework, and the wiki Home version note plus a new install section in the CLI Guide. No new modules.

@@ -4593,7 +4593,7 @@ test("first run creates the runtime workspace without an install script", async 
       },
     );
   });
-  assert.equal(out.trim(), "1.23.1");
+  assert.equal(out.trim(), "1.23.2");
   await stat(path.join(home, "cache"));
   await stat(path.join(home, "runs"));
   const pkg = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
@@ -4601,7 +4601,7 @@ test("first run creates the runtime workspace without an install script", async 
   assert.ok(!pkg.files.includes("scripts/postinstall.mjs"));
 });
 
-test("cli reports version 1.23.1", async () => {
+test("cli reports version 1.23.2", async () => {
   const { execFile } = await import("node:child_process");
   const out = await new Promise((resolve, reject) => {
     execFile("node", [path.join(root, "packages/cli/dist/cli.js"), "--version"], (error, stdout) => {
@@ -4609,10 +4609,10 @@ test("cli reports version 1.23.1", async () => {
       else resolve(stdout);
     });
   });
-  assert.equal(out.trim(), "1.23.1");
+  assert.equal(out.trim(), "1.23.2");
 });
 
-test("discovery still finds at least 186 modules in 1.23.1", async () => {
+test("discovery still finds at least 186 modules in 1.23.2", async () => {
   const modules = await discoverModules(root);
   assert.ok(modules.length >= 186, `expected at least 186 modules, got ${modules.length}`);
 });
@@ -4683,6 +4683,30 @@ test("command palette lists every category, module and command, and filters live
   assert.equal(rows[rows.length - 1].kind, "more");
   assert.ok(rows[rows.length - 1].text.includes("more"));
   assert.equal(rows.find((row) => row.kind === "entry")?.selected, true);
+});
+
+test("command palette scrolls so the selected entry stays visible (v1.23.2 regression)", async () => {
+  const modules = await discoverModules(root);
+  const entries = buildPaletteEntries(CATEGORIES, modules);
+  const filtered = filterPaletteEntries(entries, "");
+  const total = filtered.length;
+  assert.ok(total > 10);
+  for (const selected of [10, 15, 100, total - 1]) {
+    const rows = paletteRows(filtered, selected);
+    const entryRows = rows.filter((row) => row.kind === "entry");
+    assert.equal(entryRows.length, 10);
+    const selectedRows = entryRows.filter((row) => row.selected);
+    assert.equal(selectedRows.length, 1);
+    assert.equal(selectedRows[0].entry, filtered[selected]);
+    assert.notEqual(entryRows[0].entry, filtered[0]);
+    assert.ok(rows.some((row) => row.kind === "more" && row.text.includes("above")));
+  }
+  const top = paletteRows(filtered, 0);
+  assert.equal(top[0].kind, "header");
+  assert.equal(top[0].text, "Categories");
+  assert.equal(top.filter((row) => row.kind === "entry").length, 10);
+  assert.equal(top.find((row) => row.kind === "entry")?.selected, true);
+  assert.equal(top.some((row) => row.kind === "more" && row.text.includes("above")), false);
 });
 
 test("auto doctor counts tools from the manifests and caches the result", async () => {
