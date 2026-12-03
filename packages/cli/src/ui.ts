@@ -47,6 +47,46 @@ export function divider(columns: number, color: boolean): string {
   return color ? `${DIM}${TEAL}${line}${RESET}` : line;
 }
 
+// Word-wrap plain text to a terminal width. Long words with no spaces
+// (like URLs) are broken mid-word, so no line ever runs past the
+// width and through a divider line. Returns the lines, never an
+// empty array.
+export function wrapText(text: string, width: number): string[] {
+  const max = Math.max(10, width);
+  const lines: string[] = [];
+  for (const paragraph of text.split("\n")) {
+    if (paragraph.length === 0) {
+      lines.push("");
+      continue;
+    }
+    const words = paragraph.split(/\s+/).filter(Boolean);
+    let current = "";
+    for (const word of words) {
+      if (current === "") {
+        if (word.length <= max) {
+          current = word;
+        } else {
+          for (let i = 0; i < word.length; i += max) lines.push(word.slice(i, i + max));
+        }
+        continue;
+      }
+      if (current.length + 1 + word.length <= max) {
+        current += ` ${word}`;
+        continue;
+      }
+      lines.push(current);
+      current = "";
+      if (word.length <= max) {
+        current = word;
+      } else {
+        for (let i = 0; i < word.length; i += max) lines.push(word.slice(i, i + max));
+      }
+    }
+    if (current !== "") lines.push(current);
+  }
+  return lines.length > 0 ? lines : [""];
+}
+
 export interface InfoData {
   version: string;
   modules: { total: number; wrappers: number; native: number };

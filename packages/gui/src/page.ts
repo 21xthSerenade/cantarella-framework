@@ -2,7 +2,14 @@ export const PAGE = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.svg">
 <title>Cantarella Framework</title>
 <style>
   :root { color-scheme: dark; --bg:#0b0f14; --panel:#121a22; --panel2:#0d141b; --line:#22303d; --text:#e6edf3; --muted:#93a4b3; --accent:#39c5bb; --warn:#f0b429; --bad:#f26d6d; --orange:#f08c29; --green:#4cc38a; --blue:#8aa8d8; }
@@ -10,8 +17,8 @@ export const PAGE = `<!doctype html>
   html, body { overflow-x: hidden; }
   body { margin:0; font-family: ui-sans-serif, system-ui, sans-serif; background:var(--bg); color:var(--text); }
   a { color:var(--accent); }
-  .app { display:flex; min-height:100vh; }
-  .sidebar { width:200px; flex:0 0 200px; background:var(--panel2); border-right:1px solid var(--line); display:flex; flex-direction:column; position:sticky; top:0; height:100vh; z-index:40; }
+  .app { display:flex; min-height:100vh; min-height:100dvh; }
+  .sidebar { width:200px; flex:0 0 200px; background:var(--panel2); border-right:1px solid var(--line); display:flex; flex-direction:column; position:sticky; top:0; height:100vh; height:100dvh; z-index:40; }
   .sidebar.collapsed { width:60px; flex-basis:60px; }
   .sidebar.collapsed .brand-name, .sidebar.collapsed .nav-label, .sidebar.collapsed .collapse-label { display:none; }
   .brand { display:flex; align-items:center; gap:10px; padding:16px 14px; border-bottom:1px solid var(--line); min-height:60px; }
@@ -83,6 +90,10 @@ export const PAGE = `<!doctype html>
   .cat-btn { display:flex; justify-content:space-between; gap:8px; width:100%; text-align:left; background:none; border:0; color:var(--text); padding:9px 10px; border-radius:8px; cursor:pointer; font:inherit; min-height:42px; align-items:center; }
   .cat-btn:hover, .cat-btn.active { background:#1a2632; }
   .cat-btn.active { color:var(--accent); font-weight:700; }
+  .cat-chevron { display:none; color:var(--muted); width:18px; flex:0 0 18px; text-align:center; }
+  .cat-mods { padding:2px 0 6px 22px; }
+  .pwa-hint { display:flex; gap:10px; align-items:center; justify-content:space-between; background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:12px; padding:12px 14px; margin-bottom:14px; }
+  .pwa-hint p { margin:0; }
   .mod-row { display:flex; justify-content:space-between; gap:8px; align-items:center; padding:9px 10px; border-radius:8px; cursor:pointer; min-height:42px; }
   .mod-row:hover, .mod-row.active { background:#1a2632; }
   .mod-row.active { color:var(--accent); font-weight:700; }
@@ -132,6 +143,7 @@ export const PAGE = `<!doctype html>
     .log-row { grid-template-columns:120px minmax(0,1fr) 90px; }
     .hide-mobile { display:none; }
     .detail-name { font-size:22px; }
+    .cat-chevron { display:inline; }
   }
 </style>
 </head>
@@ -184,6 +196,9 @@ let runsCacheAt = 0;
 let view = 'dashboard';
 let activeCategory = null;
 let selectedModuleId = null;
+let mobileExpandedCategory = null;
+let pwaHintDismissed = false;
+try { pwaHintDismissed = localStorage.getItem('canta.pwaHint') === 'dismissed'; } catch (e) {}
 let logFilter = 'all';
 let logDate = '';
 let logSearch = '';
@@ -250,6 +265,20 @@ function countSeverity(events) {
   const counts = { info: 0, low: 0, medium: 0, high: 0, critical: 0 };
   events.forEach(function (e) { if (e.type === 'finding') counts[severityOf(e)] = (counts[severityOf(e)] || 0) + 1; });
   return counts;
+}
+function isNarrow() { return window.innerWidth <= 860; }
+function isStandalone() {
+  if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+  return window.navigator.standalone === true;
+}
+function dismissPwaHint() {
+  pwaHintDismissed = true;
+  try { localStorage.setItem('canta.pwaHint', 'dismissed'); } catch (e) {}
+  renderDashboard();
+}
+function pwaHintHtml() {
+  if (isStandalone() || pwaHintDismissed) return '';
+  return '<div class="pwa-hint"><p>Tip: add Cantarella to your home screen to open it like an app, without the browser bars.</p><button class="btn ghost small" id="pwaHintDismiss">Dismiss</button></div>';
 }
 function tickClock() {
   const now = new Date();
@@ -407,6 +436,7 @@ function renderDashboard() {
   const c = moduleCounts();
   const el = $('view-dashboard');
   el.innerHTML =
+    pwaHintHtml() +
     '<div class="cards">' +
     '<div class="card"><div class="stat-num">' + c.total + '</div><div class="stat-label">Modules</div></div>' +
     '<div class="card"><div class="stat-num">' + c.wrappers + '</div><div class="stat-label">Wrappers</div></div>' +
@@ -425,6 +455,8 @@ function renderDashboard() {
     if (!id) return;
     startRun(id, target, {});
   };
+  const dismissBtn = $('pwaHintDismiss');
+  if (dismissBtn) dismissBtn.onclick = dismissPwaHint;
   renderUsage();
   renderHistoryList();
 }
@@ -470,6 +502,7 @@ function renderHistoryList() {
 function renderCategories() {
   const el = $('view-categories');
   if (!activeCategory) activeCategory = state.categories[0] ? state.categories[0].id : 'all';
+  if (isNarrow() && mobileExpandedCategory === null) mobileExpandedCategory = activeCategory;
   const cat = state.categories.find(function (c) { return c.id === activeCategory; });
   const mods = state.modules.filter(function (m) { return m.category === activeCategory; });
   const toolsFor = new Map();
@@ -485,7 +518,11 @@ function renderCategories() {
     '<div class="grid3">' +
     '<section class="panel"><h2>Categories</h2>' + state.categories.map(function (c) {
       const count = state.modules.filter(function (m) { return m.category === c.id; }).length;
-      return '<button class="cat-btn' + (c.id === activeCategory ? ' active' : '') + '" data-cat="' + esc(c.id) + '"><span>' + esc(c.name) + '</span><span class="badge">' + count + '</span></button>';
+      const expanded = isNarrow() && mobileExpandedCategory === c.id;
+      const inline = expanded ? '<div class="cat-mods">' + state.modules.filter(function (m) { return m.category === c.id; }).map(function (m) {
+        return '<div class="mod-row' + (m.id === selectedModuleId && c.id === activeCategory ? ' active' : '') + '" data-mod="' + esc(m.id) + '"><span>' + esc(m.name) + '</span><span class="badges">' + riskBadge(m.risk) + '<span class="badge">' + esc(m.kind) + '</span></span></div>';
+      }).join('') + '</div>' : '';
+      return '<button class="cat-btn' + (c.id === activeCategory ? ' active' : '') + '" data-cat="' + esc(c.id) + '"><span class="cat-chevron">' + (expanded ? '&#9660;' : '&#9656;') + '</span><span>' + esc(c.name) + '</span><span class="badge">' + count + '</span></button>' + inline;
     }).join('') + '</section>' +
     '<section class="panel"><h2>' + esc(cat ? cat.name : 'Modules') + ' Modules</h2>' + (mods.length ? mods.map(function (m) {
       return '<div class="mod-row' + (m.id === selectedModuleId ? ' active' : '') + '" data-mod="' + esc(m.id) + '"><span>' + esc(m.name) + '</span><span class="badges">' + riskBadge(m.risk) + '<span class="badge">' + esc(m.kind) + '</span></span></div>';
@@ -495,7 +532,15 @@ function renderCategories() {
     }).join('') : '<p class="muted">No external tools for these modules.</p>') + '</section>' +
     '</div>' +
     (selected ? '<div class="run-bar"><div class="field"><label>Selected Module</label><div><b>' + esc(selected.name) + '</b> ' + riskBadge(selected.risk) + ' <span class="badge">' + esc(selected.kind) + '</span></div><p class="muted">' + esc(selected.description || '') + '</p></div><div class="field"><label>Target</label><input id="catTarget" placeholder="example.com"></div><button class="btn" id="catRunBtn">Run</button></div>' : '');
-  el.querySelectorAll('[data-cat]').forEach(function (btn) { btn.onclick = function () { activeCategory = btn.getAttribute('data-cat'); selectedModuleId = null; renderCategories(); }; });
+  el.querySelectorAll('[data-cat]').forEach(function (btn) { btn.onclick = function () {
+    const id = btn.getAttribute('data-cat');
+    if (isNarrow()) {
+      mobileExpandedCategory = mobileExpandedCategory === id ? null : id;
+    }
+    activeCategory = id;
+    selectedModuleId = null;
+    renderCategories();
+  }; });
   el.querySelectorAll('[data-mod]').forEach(function (row) { row.onclick = function () { selectedModuleId = row.getAttribute('data-mod'); renderCategories(); }; });
   const runBtn = $('catRunBtn');
   if (runBtn) runBtn.onclick = function () { startRun(selectedModuleId, $('catTarget').value.trim(), {}); };

@@ -30,12 +30,18 @@ export type MenuResult =
   | { kind: "index"; index: number }
   | { kind: "quit" }
   | { kind: "back" }
+  | { kind: "interrupt" }
   | { kind: "palette"; entry: PaletteEntry };
 
 export interface MenuOptions {
   footer?: string;
   palette?: PaletteEntry[];
   onCommand?: (command: string) => Promise<boolean>;
+  // What Ctrl+C does while this menu is open. The default "quit" ends
+  // the console. "interrupt" finishes with an interrupt result instead,
+  // so the caller can stop just one thing (like the GUI server) and
+  // return to the menu.
+  ctrlC?: "quit" | "interrupt";
 }
 
 export interface MenuWindow {
@@ -623,7 +629,11 @@ export async function chooseFromMenu(
 
     const handleKey = (key: string): boolean => {
       if (key === "\u0003") {
-        finish({ kind: "quit" });
+        if (options.ctrlC === "interrupt") {
+          finish({ kind: "interrupt" });
+        } else {
+          finish({ kind: "quit" });
+        }
         return true;
       }
       if (paletteOpen) return handlePaletteKey(key);

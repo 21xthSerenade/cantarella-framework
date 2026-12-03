@@ -53,7 +53,18 @@ export {
   infoLines,
   renderMainHeader,
   updateStatusText,
+  wrapText,
 } from "./ui.js";
+export {
+  appOpener,
+  browserOpener,
+  isTermuxEnv,
+  openInApp,
+  openInBrowser,
+  parseGuiArgs,
+  type AppOpenResult,
+  type OpenerSpec,
+} from "./open.js";
 export {
   DOCTOR_CHECK_INTERVAL_MS,
   UPDATE_CHECK_INTERVAL_MS,

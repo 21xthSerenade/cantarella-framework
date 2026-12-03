@@ -35,11 +35,14 @@ import {
   CLEAR_SCREEN_FULL,
   buildMainMenuItems,
   buildSubmenuItems,
+  divider,
   goodbyeScreen,
   helpScreen,
   renderMainHeader,
   updateStatusText,
+  wrapText,
 } from "./ui.js";
+import { openInApp, openInBrowser, parseGuiArgs } from "./open.js";
 import {
   cachePath,
   clearUiCache,
@@ -56,7 +59,7 @@ process.stdout.on("error", (error: NodeJS.ErrnoException) => {
   throw error;
 });
 
-const VERSION = "1.22.0";
+const VERSION = "1.22.1";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
 // Latest UI cache seen by this process. The background doctor refreshes
@@ -139,7 +142,7 @@ Usage:
   canta diff [older] [newer]    Compare two runs
   canta update tools            Check internal tools for updates
   canta update core [--check]   Update Cantarella itself from npm
-  canta gui [--port 7331]       Open the local web GUI
+  canta gui [--port 7331] [--app]  Open the local web GUI
   canta help                    Show this help
 `);
 }
@@ -159,6 +162,162 @@ async function startGui(): Promise<void> {
   console.log(`Cantarella GUI: ${url}`);
   console.log("Press Ctrl+C to stop.");
   await new Promise(() => {});
+}
+
+// The GUI server running from the interactive console, if any. Kept in
+// one place so Back leaves it running, Stop GUI and Ctrl+C stop only
+// it, and quitting the console stops it too.
+interface GuiHandle {
+  url: string;
+  port: number;
+  stop: () => Promise<void>;
+}
+
+let guiHandle: GuiHandle | null = null;
+
+async function ensureGuiServer(): Promise<GuiHandle> {
+  if (guiHandle) return guiHandle;
+  const { createGuiServer } = await import("../../gui/dist/index.js");
+  const port = 7331;
+  const server = createGuiServer(ROOT, {
+    onStop: () => {
+      void stopGuiServer();
+      requestMenuRedraw();
+    },
+  });
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, "127.0.0.1", () => {
+      server.removeListener("error", reject);
+      resolve();
+    });
+  });
+  const stop = () =>
+    new Promise<void>((resolve) => {
+      try {
+        server.closeAllConnections?.();
+      } catch {
+        // Older Node without closeAllConnections: close still works.
+      }
+      server.close(() => resolve());
+    });
+  guiHandle = { url: `http://127.0.0.1:${port}`, port, stop };
+  return guiHandle;
+}
+
+async function stopGuiServer(): Promise<void> {
+  const handle = guiHandle;
+  guiHandle = null;
+  if (handle) await handle.stop();
+}
+
+// Header for screens that sit on top of the main menu: the same banner
+// and info block, re-evaluated on every redraw.
+function mainHeader(cache: UiCache | null): string {
+  const live = currentUiCache ?? cache;
+  return renderMainHeader({
+    version: VERSION,
+    modules: live?.modules ?? { total: 0, wrappers: 0, native: 0 },
+    tools: live?.tools ?? null,
+    update: live?.update.status ?? "unknown",
+    columns: process.stdout.columns ?? 80,
+    color: Boolean(process.stdin.isTTY && process.stdout.isTTY),
+  });
+}
+
+// The GUI info screen: banner, info block and bottom bar stay, only the
+// menu text is replaced by the GUI info. Returns true when the console
+// itself should quit.
+async function guiScreen(headerFor: () => string): Promise<boolean> {
+  let handle: GuiHandle;
+  try {
+    handle = await ensureGuiServer();
+  } catch (error) {
+    const columns = process.stdout.columns ?? 80;
+    const message =
+      (error as NodeJS.ErrnoException).code === "EADDRINUSE"
+        ? "Port 7331 is already in use. Another GUI may already be running."
+        : `Could not start the GUI: ${error instanceof Error ? error.message : String(error)}`;
+    for (const line of wrapText(message, columns)) console.log(line);
+    await waitForEnter("Press Enter to return to the main menu.");
+    return false;
+  }
+  const columns = process.stdout.columns ?? 80;
+  const header = () => {
+    const live = guiHandle;
+    const status = live ? "running" : "stopped";
+    const infoLines = [
+      "",
+      "Web GUI",
+      ...wrapText(`URL: ${handle.url}`, columns),
+      `Port: ${handle.port}`,
+      `Status: ${status}`,
+      "",
+      "Open the GUI in the browser or as an installed app.",
+    ];
+    return `${headerFor()}\n${infoLines.join("\n")}`;
+  };
+  for (;;) {
+    const items = [
+      { label: "Open in browser" },
+      { label: "Open in PWA" },
+      { label: "Stop GUI" },
+      { label: "Back to menu" },
+    ];
+    const result = await chooseFromMenu(items, header, {
+      ctrlC: "interrupt",
+      footer: "↑ ↓ Navigate | Enter Select | Esc Back | Ctrl+C Stop GUI",
+    });
+    if (result.kind === "index") {
+      if (result.index === 0 || result.index === 1) {
+        // The server may have been stopped from the web page. Opening
+        // it again starts it back up.
+        if (!guiHandle) {
+          try {
+            handle = await ensureGuiServer();
+          } catch {
+            await waitForEnter("Press Enter to return to the main menu.");
+            return false;
+          }
+        }
+      }
+      if (result.index === 0) {
+        const opened = await openInBrowser(handle.url);
+        if (!opened) {
+          for (const line of wrapText(
+            `Could not open a browser. Open this URL by hand: ${handle.url}`,
+            columns,
+          )) {
+            console.log(line);
+          }
+          await waitForEnter("Press Enter to continue.");
+        }
+        continue;
+      }
+      if (result.index === 1) {
+        const opened = await openInApp(handle.url);
+        if (opened.hint) {
+          for (const line of wrapText(opened.hint, columns)) console.log(line);
+        }
+        if (!opened.opened) {
+          await waitForEnter("Press Enter to continue.");
+        }
+        continue;
+      }
+      if (result.index === 2) {
+        await stopGuiServer();
+        return false;
+      }
+      return false;
+    }
+    if (result.kind === "back") return false;
+    if (result.kind === "interrupt") {
+      await stopGuiServer();
+      return false;
+    }
+    if (result.kind === "quit") return true;
+    continue;
+  }
 }
 
 async function showSettings(root: string, cache: UiCache | null): Promise<void> {
@@ -219,8 +378,7 @@ async function runMenuCommand(
       await updateCore();
       return false;
     case "gui":
-      await startGui();
-      return false;
+      return guiScreen(() => mainHeader(cache));
     case "settings":
       await showSettings(root, cache);
       return false;
@@ -281,6 +439,7 @@ async function categoryMenu(
     });
     if (result.kind === "quit") return { quit: true };
     if (result.kind === "back") return { quit: false };
+    if (result.kind === "interrupt") return { quit: true };
     if (result.kind === "palette") {
       const nav = await handlePaletteSelection(result.entry, ROOT, modules, currentUiCache);
       if (nav.quit) return { quit: true };
@@ -303,6 +462,15 @@ async function categoryMenu(
 }
 
 async function interactive(modules: LoadedModule[]): Promise<void> {
+  try {
+    await interactiveLoop(modules);
+  } finally {
+    // Quitting the console must never leave a GUI server behind.
+    await stopGuiServer();
+  }
+}
+
+async function interactiveLoop(modules: LoadedModule[]): Promise<void> {
   const isTTY = Boolean(process.stdin.isTTY && process.stdout.isTTY);
   kickOffBackgroundUpdateCheck(ROOT, VERSION, modules);
   kickOffBackgroundDoctorCheck(ROOT, modules);
@@ -345,6 +513,10 @@ async function interactive(modules: LoadedModule[]): Promise<void> {
       if (isTTY) await showGoodbye();
       return;
     }
+    if (result.kind === "interrupt") {
+      if (isTTY) await showGoodbye();
+      return;
+    }
     if (result.kind === "palette") {
       const nav = await handlePaletteSelection(result.entry, ROOT, modules, currentUiCache);
       if (nav.quit) {
@@ -381,7 +553,11 @@ async function interactive(modules: LoadedModule[]): Promise<void> {
       continue;
     }
     if (label === "GUI") {
-      await startGui();
+      const quit = await guiScreen(headerFor);
+      if (quit) {
+        if (isTTY) await showGoodbye();
+        return;
+      }
       continue;
     }
     if (label === "Settings") {
@@ -610,14 +786,31 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
   if (command === "gui") {
-    let port = 7331;
-    const args = argv.slice(1);
-    for (let i = 0; i < args.length; i += 1) {
-      if (args[i] === "--port") port = Number(args[i + 1] ?? port);
-    }
+    const { port, app } = parseGuiArgs(argv.slice(1));
     const { startGui } = await import("../../gui/dist/index.js");
-    const url = await startGui(ROOT, port);
-    console.log(`Cantarella GUI: ${url}`);
+    let url: string;
+    try {
+      url = await startGui(ROOT, port);
+    } catch (error) {
+      const columns = process.stdout.columns ?? 80;
+      const message =
+        (error as NodeJS.ErrnoException).code === "EADDRINUSE"
+          ? `Port ${port} is already in use. Another GUI may already be running.`
+          : `Could not start the GUI: ${error instanceof Error ? error.message : String(error)}`;
+      for (const line of wrapText(message, columns)) console.log(line);
+      return 1;
+    }
+    const columns = process.stdout.columns ?? 80;
+    for (const line of wrapText(`Cantarella GUI: ${url}`, columns)) console.log(line);
+    const opened = app ? await openInApp(url) : { opened: await openInBrowser(url) };
+    if (app && opened.hint) {
+      for (const line of wrapText(opened.hint, columns)) console.log(line);
+    }
+    if (!opened.opened) {
+      for (const line of wrapText("Could not open a browser. Open the URL above by hand.", columns)) {
+        console.log(line);
+      }
+    }
     console.log("Press Ctrl+C to stop.");
     await new Promise(() => {});
     return 0;

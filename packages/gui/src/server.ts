@@ -16,7 +16,24 @@ import {
 import type { ModuleEvent } from "../../module-sdk/dist/index.js";
 import { PAGE } from "./page.js";
 
-const VERSION = "1.22.0";
+const VERSION = "1.22.1";
+
+// PWA manifest: the GUI is served from localhost, which is a secure
+// context, so a phone browser can install it with Add to Home screen
+// and open it standalone, without the browser top and bottom bars.
+const MANIFEST = {
+  name: "Cantarella Framework",
+  short_name: "Cantarella",
+  description: "Cantarella Framework local GUI. Same engine as the canta command line.",
+  start_url: "/",
+  scope: "/",
+  display: "standalone",
+  background_color: "#0b0f14",
+  theme_color: "#0b0f14",
+  icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }],
+};
+
+const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#0b0f14"/><path d="M256 72 L416 136 V272 C416 360 344 424 256 448 C168 424 96 360 96 272 V136 Z" fill="none" stroke="#39c5bb" stroke-width="28" stroke-linejoin="round"/><path d="M176 264 L240 328 L344 208" fill="none" stroke="#39c5bb" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 interface Job {
   status: "running" | "completed" | "failed";
@@ -117,6 +134,18 @@ export function createGuiServer(root: string, options: GuiServerOptions = {}): h
       if (request.method === "GET" && url.pathname === "/") {
         response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
         response.end(PAGE);
+        return;
+      }
+
+      if (request.method === "GET" && url.pathname === "/manifest.webmanifest") {
+        response.writeHead(200, { "content-type": "application/manifest+json; charset=utf-8" });
+        response.end(JSON.stringify(MANIFEST));
+        return;
+      }
+
+      if (request.method === "GET" && url.pathname === "/icon.svg") {
+        response.writeHead(200, { "content-type": "image/svg+xml; charset=utf-8" });
+        response.end(ICON_SVG);
         return;
       }
 
@@ -332,7 +361,13 @@ export function createGuiServer(root: string, options: GuiServerOptions = {}): h
 
 export async function startGui(root: string, port = 7331): Promise<string> {
   const server = createGuiServer(root);
-  await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", resolve));
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, "127.0.0.1", () => {
+      server.removeListener("error", reject);
+      resolve();
+    });
+  });
   const address = server.address();
   const actualPort = typeof address === "object" && address ? address.port : port;
   return `http://127.0.0.1:${actualPort}`;

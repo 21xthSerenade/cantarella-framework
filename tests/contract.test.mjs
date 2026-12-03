@@ -23,7 +23,9 @@ import {
   goodbyeScreen,
   helpScreen,
   renderMainHeader,
+  wrapText,
 } from "../packages/cli/dist/ui.js";
+import { appOpener, browserOpener, parseGuiArgs } from "../packages/cli/dist/open.js";
 import {
   PALETTE_COMMANDS,
   buildPaletteEntries,
@@ -4577,7 +4579,7 @@ test("first run creates the runtime workspace without an install script", async 
       },
     );
   });
-  assert.equal(out.trim(), "1.22.0");
+  assert.equal(out.trim(), "1.22.1");
   await stat(path.join(home, "cache"));
   await stat(path.join(home, "runs"));
   const pkg = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
@@ -4585,7 +4587,7 @@ test("first run creates the runtime workspace without an install script", async 
   assert.ok(!pkg.files.includes("scripts/postinstall.mjs"));
 });
 
-test("cli reports version 1.22.0", async () => {
+test("cli reports version 1.22.1", async () => {
   const { execFile } = await import("node:child_process");
   const out = await new Promise((resolve, reject) => {
     execFile("node", [path.join(root, "packages/cli/dist/cli.js"), "--version"], (error, stdout) => {
@@ -4593,7 +4595,7 @@ test("cli reports version 1.22.0", async () => {
       else resolve(stdout);
     });
   });
-  assert.equal(out.trim(), "1.22.0");
+  assert.equal(out.trim(), "1.22.1");
 });
 
 test("discovery still finds at least 186 modules in 1.22.0", async () => {
@@ -4828,6 +4830,95 @@ test("gui stop endpoint calls the stop handler instead of exiting the test proce
     assert.equal(res.status, 200);
     await new Promise((resolve) => setTimeout(resolve, 200));
     assert.equal(stopped, true);
+  } finally {
+    server.close();
+  }
+});
+
+test("wrapText never lets a line run past the terminal width", () => {
+  const url = "URL: http://127.0.0.1:7331";
+  const lines = wrapText(url, 40);
+  assert.deepEqual(lines, [url]);
+  const long = "Cantarella GUI: http://127.0.0.1:7331";
+  const narrow = wrapText(long, 20);
+  for (const line of narrow) assert.ok(line.length <= 20, line);
+  assert.equal(narrow.join("").replace(/\s+/g, ""), long.replace(/\s+/g, ""));
+  assert.deepEqual(wrapText("short line", 80), ["short line"]);
+  assert.deepEqual(wrapText("", 40), [""]);
+});
+
+test("gui openers pick the right command per platform", () => {
+  const termux = { TERMUX_VERSION: "0.118.0", PREFIX: "/data/data/com.termux/files/usr" };
+  assert.deepEqual(browserOpener("linux", termux, "http://127.0.0.1:7331"), {
+    command: "termux-open-url",
+    args: ["http://127.0.0.1:7331"],
+  });
+  assert.deepEqual(browserOpener("darwin", {}, "http://127.0.0.1:7331"), {
+    command: "open",
+    args: ["http://127.0.0.1:7331"],
+  });
+  assert.deepEqual(browserOpener("win32", {}, "http://127.0.0.1:7331"), {
+    command: "cmd",
+    args: ["/c", "start", "", "http://127.0.0.1:7331"],
+  });
+  assert.deepEqual(browserOpener("linux", {}, "http://127.0.0.1:7331"), {
+    command: "xdg-open",
+    args: ["http://127.0.0.1:7331"],
+  });
+  assert.equal(browserOpener("sunos", {}, "http://127.0.0.1:7331"), null);
+  const mac = appOpener("darwin", {}, "http://127.0.0.1:7331");
+  assert.equal(mac.mode, "app-window");
+  assert.ok(mac.spec.args.some((arg) => arg === "--app=http://127.0.0.1:7331"));
+  const lin = appOpener("linux", {}, "http://127.0.0.1:7331");
+  assert.equal(lin.mode, "app-window");
+  assert.equal(lin.spec.command, "google-chrome");
+  assert.ok(lin.spec.args.includes("--app=http://127.0.0.1:7331"));
+  const win = appOpener("win32", {}, "http://127.0.0.1:7331");
+  assert.equal(win.mode, "app-window");
+  assert.ok(win.spec.args.some((arg) => arg === "--app=http://127.0.0.1:7331"));
+  const and = appOpener("linux", termux, "http://127.0.0.1:7331");
+  assert.equal(and.mode, "chooser");
+  assert.equal(and.spec.command, "termux-open");
+  assert.match(and.hint, /home screen/);
+  const other = appOpener("sunos", {}, "http://127.0.0.1:7331");
+  assert.equal(other.mode, "hint");
+  assert.equal(parseGuiArgs([]).port, 7331);
+  assert.equal(parseGuiArgs([]).app, false);
+  assert.deepEqual(parseGuiArgs(["--port", "8080", "--app"]), { port: 8080, app: true });
+  assert.equal(parseGuiArgs(["--port", "nope"]).port, 7331);
+});
+
+test("gui server serves the PWA manifest, icon, and dvh page", async () => {
+  const { createGuiServer } = await import("../packages/gui/dist/index.js");
+  const server = createGuiServer(root);
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const manifestRes = await fetch(`${base}/manifest.webmanifest`);
+    assert.equal(manifestRes.status, 200);
+    assert.match(manifestRes.headers.get("content-type"), /application\/manifest\+json/);
+    const manifest = await manifestRes.json();
+    assert.equal(manifest.name, "Cantarella Framework");
+    assert.equal(manifest.short_name, "Cantarella");
+    assert.equal(manifest.display, "standalone");
+    assert.equal(manifest.start_url, "/");
+    assert.equal(manifest.theme_color, "#0b0f14");
+    assert.ok(manifest.icons.some((icon) => icon.src === "/icon.svg"));
+    const iconRes = await fetch(`${base}/icon.svg`);
+    assert.equal(iconRes.status, 200);
+    assert.match(iconRes.headers.get("content-type"), /image\/svg\+xml/);
+    assert.match(await iconRes.text(), /<svg/);
+    const page = await (await fetch(`${base}/`)).text();
+    assert.match(page, /100dvh/);
+    assert.match(page, /rel="manifest"/);
+    assert.match(page, /viewport-fit=cover/);
+    assert.match(page, /theme-color/);
+    assert.match(page, /display-mode: standalone/);
+    assert.match(page, /add Cantarella to your home screen/i);
+    assert.match(page, /cat-chevron/);
+    assert.match(page, /cat-mods/);
+    assert.match(page, /mobileExpandedCategory/);
+    assert.match(page, /pwa-hint/);
   } finally {
     server.close();
   }
