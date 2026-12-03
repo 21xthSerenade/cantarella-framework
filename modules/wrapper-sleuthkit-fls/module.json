@@ -7,7 +7,25 @@
     {
       "command": "fls",
       "install_hint": "Install The Sleuth Kit from your distribution packages.",
-      "name": "The Sleuth Kit"
+      "name": "The Sleuth Kit",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "sleuthkit"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "sleuthkit"
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "sleuthkit"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "sleuthkit"
+        }
+      }
     }
   ],
   "id": "forensics/sleuthkit-fls",

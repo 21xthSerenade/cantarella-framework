@@ -7,7 +7,25 @@
     {
       "command": "semgrep",
       "install_hint": "Install semgrep from your distribution packages or with pipx install semgrep.",
-      "name": "Semgrep"
+      "name": "Semgrep",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "semgrep"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "semgrep"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "semgrep"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "semgrep"
+        }
+      }
     }
   ],
   "id": "code-audit/semgrep",

@@ -7,7 +7,26 @@
     {
       "command": "gowitness",
       "install_hint": "Install gowitness from your distribution packages or the gowitness releases.",
-      "name": "gowitness"
+      "name": "gowitness",
+      "install": {
+        "linux": {
+          "source": "go",
+          "module": "github.com/sensepost/gowitness@latest"
+        },
+        "macos": {
+          "source": "go",
+          "module": "github.com/sensepost/gowitness@latest"
+        },
+        "termux": {
+          "source": "go",
+          "module": "github.com/sensepost/gowitness@latest"
+        },
+        "wsl": {
+          "source": "go",
+          "module": "github.com/sensepost/gowitness@latest"
+        },
+        "warning": "Needs Chrome or Chromium for screenshots."
+      }
     }
   ],
   "id": "recon/gowitness",

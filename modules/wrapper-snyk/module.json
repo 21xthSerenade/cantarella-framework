@@ -7,7 +7,25 @@
     {
       "command": "snyk",
       "install_hint": "Install Snyk from your distribution packages or with npm install -g snyk.",
-      "name": "Snyk"
+      "name": "Snyk",
+      "install": {
+        "linux": {
+          "source": "npm",
+          "package": "snyk"
+        },
+        "macos": {
+          "source": "npm",
+          "package": "snyk"
+        },
+        "termux": {
+          "source": "npm",
+          "package": "snyk"
+        },
+        "wsl": {
+          "source": "npm",
+          "package": "snyk"
+        }
+      }
     }
   ],
   "id": "devsecops/snyk",

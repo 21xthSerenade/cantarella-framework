@@ -7,7 +7,25 @@
     {
       "command": "ldapdomaindump",
       "install_hint": "Install ldapdomaindump from your distribution packages or with pipx install ldapdomaindump.",
-      "name": "ldapdomaindump"
+      "name": "ldapdomaindump",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "ldapdomaindump"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "ldapdomaindump"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "ldapdomaindump"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "ldapdomaindump"
+        }
+      }
     }
   ],
   "id": "internal/ldapdomaindump",

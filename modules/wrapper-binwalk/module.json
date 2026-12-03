@@ -7,7 +7,25 @@
     {
       "command": "binwalk",
       "install_hint": "Install Binwalk from your distribution packages or with pipx install binwalk.",
-      "name": "Binwalk"
+      "name": "Binwalk",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "binwalk"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "binwalk"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "binwalk"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "binwalk"
+        }
+      }
     }
   ],
   "id": "forensics/binwalk",

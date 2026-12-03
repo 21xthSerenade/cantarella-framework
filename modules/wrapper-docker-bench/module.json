@@ -7,7 +7,28 @@
     {
       "command": "docker-bench-security",
       "install_hint": "Install Docker Bench for Security from the Docker Bench repository.",
-      "name": "Docker Bench"
+      "name": "Docker Bench",
+      "install": {
+        "linux": {
+          "source": "manual",
+          "note": "Clone the Docker Bench repository and run docker-bench-security.sh. Requires Docker on a Linux host.",
+          "url": "https://github.com/docker/docker-bench-security"
+        },
+        "macos": {
+          "available": false,
+          "reason": "Requires Docker on a Linux host"
+        },
+        "termux": {
+          "available": false,
+          "reason": "Requires Docker on a Linux host"
+        },
+        "wsl": {
+          "source": "manual",
+          "note": "Clone the Docker Bench repository and run docker-bench-security.sh inside WSL. Requires Docker.",
+          "url": "https://github.com/docker/docker-bench-security"
+        },
+        "warning": "Requires Docker on a Linux host."
+      }
     }
   ],
   "id": "cloud/docker-bench",

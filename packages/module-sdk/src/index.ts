@@ -14,6 +14,194 @@ export interface ExternalToolRequirement {
   command: string;
   supported_versions?: string;
   install_hint?: string;
+  install?: ToolInstallRecipe;
+}
+
+// Where an external tool comes from. The source is explicit in the
+// recipe and shown to the user before anything is installed, so a Mac
+// user always sees their own path (brew, go, pipx, npm, GitHub
+// releases) instead of a Linux only instruction.
+export type InstallSource =
+  | "apt"
+  | "brew"
+  | "pkg"
+  | "go"
+  | "pipx"
+  | "gem"
+  | "npm"
+  | "cargo"
+  | "github"
+  | "manual";
+
+// One install step for one platform. `package` is the system package,
+// pipx, gem, npm or cargo name. `module` is the Go module path for
+// `go install <module>@latest`. `repo` and `asset` name a GitHub
+// release: `asset` may use {version} for the release tag without a
+// leading v and {arch} for the machine architecture (x86_64 or
+// arm64, remapped through `arch_map` when a project uses other
+// tokens). `bin_path` is the executable inside the downloaded
+// archive, relative to the archive root, when it is not at the top
+// level. `checksum` names a checksum file published in the same
+// release (for example `trivy_{version}_checksums.txt`); the engine
+// verifies the downloaded asset against it when present. `fallback`
+// is a second step to try when the first one fails, for example apt
+// on Kali with a Go install as the fallback on plain Debian.
+export interface InstallStep {
+  source: InstallSource;
+  package?: string;
+  module?: string;
+  repo?: string;
+  asset?: string;
+  bin_path?: string;
+  checksum?: string;
+  url?: string;
+  note?: string;
+  arch_map?: Record<string, string>;
+  fallback?: InstallStep;
+}
+
+// A platform the tool cannot be installed on, with the honest reason.
+export interface UnavailableStep {
+  available: false;
+  reason: string;
+}
+
+export type InstallPlatformStep = InstallStep | UnavailableStep;
+
+// The install recipe for one external tool. A missing platform key
+// means the tool is not installable there. `wsl` is the Windows
+// path: installs run inside WSL exactly like Linux, so it usually
+// mirrors `linux`, except for tools that need real hardware. The
+// optional `warning` is shown in the picker before install, for
+// example that wireless tools need real wifi hardware.
+export interface ToolInstallRecipe {
+  linux?: InstallPlatformStep;
+  macos?: InstallPlatformStep;
+  termux?: InstallPlatformStep;
+  wsl?: InstallPlatformStep;
+  warning?: string;
+}
+
+export const INSTALL_SOURCES: InstallSource[] = [
+  "apt",
+  "brew",
+  "pkg",
+  "go",
+  "pipx",
+  "gem",
+  "npm",
+  "cargo",
+  "github",
+  "manual",
+];
+
+export const INSTALL_PLATFORMS = ["linux", "macos", "termux", "wsl"] as const;
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.trim() !== "";
+}
+
+function validateInstallStep(value: unknown, label: string): InstallStep {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error(`${label} must be an install step object.`);
+  }
+  const step = value as Partial<InstallStep> & { available?: unknown };
+  if (step.available === false) {
+    throw new Error(`${label} is marked unavailable; use the platform step shape instead.`);
+  }
+  if (step.source === undefined || !INSTALL_SOURCES.includes(step.source as InstallSource)) {
+    throw new Error(`${label} has an invalid install source: ${String(step.source)}.`);
+  }
+  const source = step.source as InstallSource;
+  if (
+    (source === "apt" ||
+      source === "brew" ||
+      source === "pkg" ||
+      source === "pipx" ||
+      source === "gem" ||
+      source === "npm" ||
+      source === "cargo") &&
+    !isNonEmptyString(step.package)
+  ) {
+    throw new Error(`${label} uses ${source} but has no package name.`);
+  }
+  if (source === "go" && !isNonEmptyString(step.module)) {
+    throw new Error(`${label} uses go but has no module path.`);
+  }
+  if (source === "github") {
+    if (!isNonEmptyString(step.repo) || !/^[^/\s]+\/[^/\s]+$/.test(step.repo)) {
+      throw new Error(`${label} uses github but has no owner/repo.`);
+    }
+    if (step.asset !== undefined && !isNonEmptyString(step.asset)) {
+      throw new Error(`${label} has an empty github asset pattern.`);
+    }
+  }
+  if (source === "manual" && !isNonEmptyString(step.note) && !isNonEmptyString(step.url)) {
+    throw new Error(`${label} uses manual but has no instructions.`);
+  }
+  for (const field of ["bin_path", "checksum", "url", "note"] as const) {
+    if (step[field] !== undefined && !isNonEmptyString(step[field])) {
+      throw new Error(`${label} has an empty ${field}.`);
+    }
+  }
+  if (step.arch_map !== undefined) {
+    if (typeof step.arch_map !== "object" || step.arch_map === null || Array.isArray(step.arch_map)) {
+      throw new Error(`${label} has an invalid arch_map.`);
+    }
+    for (const [key, token] of Object.entries(step.arch_map)) {
+      if (!isNonEmptyString(key) || !isNonEmptyString(token)) {
+        throw new Error(`${label} has an invalid arch_map entry.`);
+      }
+    }
+  }
+  if (step.fallback !== undefined) {
+    const fallback = step.fallback as Partial<InstallStep> & { available?: unknown };
+    if (fallback.available === false) {
+      throw new Error(`${label} fallback must be an install step, not an unavailable step.`);
+    }
+    if (fallback.fallback !== undefined) {
+      throw new Error(`${label} fallback must not have its own fallback.`);
+    }
+    validateInstallStep(step.fallback, `${label} fallback`);
+  }
+  return step as InstallStep;
+}
+
+// Validate one tool install recipe. Unknown top level keys are
+// rejected so a typo in a platform name fails loudly instead of
+// silently dropping a platform.
+export function validateToolInstall(value: unknown): ToolInstallRecipe {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Install recipe must be an object.");
+  }
+  const recipe = value as Partial<ToolInstallRecipe> & Record<string, unknown>;
+  for (const key of Object.keys(recipe)) {
+    if (key !== "warning" && !(INSTALL_PLATFORMS as readonly string[]).includes(key)) {
+      throw new Error(`Install recipe has an unknown key: ${key}.`);
+    }
+  }
+  if (recipe.warning !== undefined && !isNonEmptyString(recipe.warning)) {
+    throw new Error("Install recipe has an empty warning.");
+  }
+  for (const platform of INSTALL_PLATFORMS) {
+    const step = recipe[platform];
+    if (step === undefined) continue;
+    if (typeof step !== "object" || step === null || Array.isArray(step)) {
+      throw new Error(`Install recipe for ${platform} must be a step object.`);
+    }
+    const candidate = step as Partial<InstallStep> & { available?: unknown; reason?: unknown };
+    if (candidate.available === false) {
+      if (!isNonEmptyString(candidate.reason)) {
+        throw new Error(`Install recipe for ${platform} is unavailable but has no reason.`);
+      }
+      continue;
+    }
+    if (candidate.available !== undefined) {
+      throw new Error(`Install recipe for ${platform} has an invalid available flag.`);
+    }
+    validateInstallStep(step, `Install recipe for ${platform}`);
+  }
+  return recipe as ToolInstallRecipe;
 }
 
 export interface ModuleManifest {

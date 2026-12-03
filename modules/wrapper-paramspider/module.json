@@ -7,7 +7,25 @@
     {
       "command": "paramspider",
       "install_hint": "Install ParamSpider from your distribution packages or with pipx install paramspider.",
-      "name": "ParamSpider"
+      "name": "ParamSpider",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "paramspider"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "paramspider"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "paramspider"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "paramspider"
+        }
+      }
     }
   ],
   "id": "web/paramspider",

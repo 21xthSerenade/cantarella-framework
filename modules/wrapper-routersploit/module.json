@@ -7,7 +7,25 @@
     {
       "command": "rsf.py",
       "install_hint": "Install RouterSploit from your distribution packages or with pipx install routersploit.",
-      "name": "RouterSploit"
+      "name": "RouterSploit",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "routersploit"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "routersploit"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "routersploit"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "routersploit"
+        }
+      }
     }
   ],
   "id": "exploitation/routersploit",

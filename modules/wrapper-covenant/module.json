@@ -7,7 +7,29 @@
     {
       "command": "Covenant",
       "install_hint": "Install Covenant from your distribution packages or the Covenant releases.",
-      "name": "Covenant"
+      "name": "Covenant",
+      "install": {
+        "linux": {
+          "source": "manual",
+          "note": "Download Covenant from its releases and run it with the .NET runtime. Covenant runs as a server; the wrapper only checks its status.",
+          "url": "https://github.com/cobbr/Covenant/releases"
+        },
+        "macos": {
+          "source": "manual",
+          "note": "Download Covenant from its releases and run it with the .NET runtime. Covenant runs as a server; the wrapper only checks its status.",
+          "url": "https://github.com/cobbr/Covenant/releases"
+        },
+        "termux": {
+          "source": "manual",
+          "note": "Download Covenant from its releases and run it with the .NET runtime. Covenant runs as a server; the wrapper only checks its status.",
+          "url": "https://github.com/cobbr/Covenant/releases"
+        },
+        "wsl": {
+          "source": "manual",
+          "note": "Download Covenant from its releases and run it with the .NET runtime. Covenant runs as a server; the wrapper only checks its status.",
+          "url": "https://github.com/cobbr/Covenant/releases"
+        }
+      }
     }
   ],
   "id": "exploitation/covenant",

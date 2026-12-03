@@ -7,7 +7,29 @@
     {
       "command": "hadolint",
       "install_hint": "Install Hadolint from your distribution packages or the Hadolint releases.",
-      "name": "Hadolint"
+      "name": "Hadolint",
+      "install": {
+        "linux": {
+          "source": "github",
+          "repo": "hadolint/hadolint",
+          "asset": "hadolint-Linux-{arch}"
+        },
+        "macos": {
+          "source": "github",
+          "repo": "hadolint/hadolint",
+          "asset": "hadolint-Darwin-{arch}"
+        },
+        "termux": {
+          "source": "manual",
+          "note": "Download the hadolint-Linux binary for your architecture from the releases and place it on PATH.",
+          "url": "https://github.com/hadolint/hadolint/releases"
+        },
+        "wsl": {
+          "source": "github",
+          "repo": "hadolint/hadolint",
+          "asset": "hadolint-Linux-{arch}"
+        }
+      }
     }
   ],
   "id": "devsecops/hadolint",

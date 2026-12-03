@@ -15,7 +15,25 @@
     {
       "name": "NetworkManager",
       "command": "nmcli",
-      "install_hint": "Install NetworkManager (nmcli) from your distribution packages."
+      "install_hint": "Install NetworkManager (nmcli) from your distribution packages.",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "network-manager"
+        },
+        "macos": {
+          "available": false,
+          "reason": "NetworkManager is Linux only"
+        },
+        "termux": {
+          "available": false,
+          "reason": "NetworkManager is Linux only"
+        },
+        "wsl": {
+          "available": false,
+          "reason": "WSL does not run NetworkManager"
+        }
+      }
     }
   ]
 }

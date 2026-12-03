@@ -7,7 +7,29 @@
     {
       "command": "cloudsploit",
       "install_hint": "Install CloudSploit from your distribution packages or the CloudSploit repository.",
-      "name": "CloudSploit"
+      "name": "CloudSploit",
+      "install": {
+        "linux": {
+          "source": "manual",
+          "note": "Clone the CloudSploit repository, install dependencies with npm install, and run it with node. CloudSploit has no installable binary.",
+          "url": "https://github.com/cloudsploit/scans"
+        },
+        "macos": {
+          "source": "manual",
+          "note": "Clone the CloudSploit repository, install dependencies with npm install, and run it with node. CloudSploit has no installable binary.",
+          "url": "https://github.com/cloudsploit/scans"
+        },
+        "termux": {
+          "source": "manual",
+          "note": "Clone the CloudSploit repository, install dependencies with npm install, and run it with node. CloudSploit has no installable binary.",
+          "url": "https://github.com/cloudsploit/scans"
+        },
+        "wsl": {
+          "source": "manual",
+          "note": "Clone the CloudSploit repository, install dependencies with npm install, and run it with node. CloudSploit has no installable binary.",
+          "url": "https://github.com/cloudsploit/scans"
+        }
+      }
     }
   ],
   "id": "cloud/cloudsploit",

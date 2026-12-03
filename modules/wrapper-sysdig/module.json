@@ -7,7 +7,26 @@
     {
       "command": "sysdig",
       "install_hint": "Install sysdig from your distribution packages.",
-      "name": "sysdig"
+      "name": "sysdig",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "sysdig"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "sysdig"
+        },
+        "termux": {
+          "available": false,
+          "reason": "Needs Linux kernel access"
+        },
+        "wsl": {
+          "available": false,
+          "reason": "Needs Linux kernel access"
+        },
+        "warning": "Needs Linux kernel access. Does not work in WSL, containers, or Termux."
+      }
     }
   ],
   "id": "incident-response/sysdig",

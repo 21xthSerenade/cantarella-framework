@@ -7,7 +7,26 @@
     {
       "command": "hashcat",
       "install_hint": "Install Hashcat from your distribution packages.",
-      "name": "Hashcat"
+      "name": "Hashcat",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "hashcat"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "hashcat"
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "hashcat"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "hashcat"
+        },
+        "warning": "Needs a GPU for fast cracking. CPU only is very slow."
+      }
     }
   ],
   "id": "password/hashcat",

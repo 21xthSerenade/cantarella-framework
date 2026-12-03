@@ -7,7 +7,29 @@
     {
       "command": "mythic",
       "install_hint": "Install Mythic from your distribution packages or the Mythic repository.",
-      "name": "Mythic"
+      "name": "Mythic",
+      "install": {
+        "linux": {
+          "source": "manual",
+          "note": "Deploy Mythic from its repository with Docker: git clone the Mythic repo, then run ./mythic-cli install. Mythic runs as a server.",
+          "url": "https://github.com/its-a-feature/Mythic"
+        },
+        "macos": {
+          "source": "manual",
+          "note": "Deploy Mythic from its repository with Docker: git clone the Mythic repo, then run ./mythic-cli install. Mythic runs as a server.",
+          "url": "https://github.com/its-a-feature/Mythic"
+        },
+        "termux": {
+          "available": false,
+          "reason": "Needs Docker on Linux"
+        },
+        "wsl": {
+          "source": "manual",
+          "note": "Deploy Mythic from its repository with Docker: git clone the Mythic repo, then run ./mythic-cli install. Mythic runs as a server.",
+          "url": "https://github.com/its-a-feature/Mythic"
+        },
+        "warning": "Runs as a server. Needs Docker."
+      }
     }
   ],
   "id": "exploitation/mythic",

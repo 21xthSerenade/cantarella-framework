@@ -7,7 +7,26 @@
     {
       "command": "rkhunter",
       "install_hint": "Install rkhunter from your distribution packages.",
-      "name": "rkhunter"
+      "name": "rkhunter",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "rkhunter"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "rkhunter"
+        },
+        "termux": {
+          "available": false,
+          "reason": "Scans the running system; not meaningful in Termux"
+        },
+        "wsl": {
+          "available": false,
+          "reason": "Scans the running system; not meaningful in WSL"
+        },
+        "warning": "Scans the running system. Not meaningful in WSL or Termux."
+      }
     }
   ],
   "id": "incident-response/rkhunter",

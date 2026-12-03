@@ -7,7 +7,44 @@
     {
       "command": "kube-bench",
       "install_hint": "Install kube-bench from your distribution packages or the aquasecurity releases.",
-      "name": "kube-bench"
+      "name": "kube-bench",
+      "install": {
+        "linux": {
+          "source": "github",
+          "repo": "aquasecurity/kube-bench",
+          "asset": "kube-bench_{version}_linux_{arch}.tar.gz",
+          "arch_map": {
+            "x64": "amd64",
+            "arm64": "arm64"
+          },
+          "checksum": "kube-bench_{version}_checksums.txt"
+        },
+        "macos": {
+          "source": "github",
+          "repo": "aquasecurity/kube-bench",
+          "asset": "kube-bench_{version}_darwin_{arch}.tar.gz",
+          "arch_map": {
+            "x64": "amd64",
+            "arm64": "arm64"
+          },
+          "checksum": "kube-bench_{version}_checksums.txt"
+        },
+        "termux": {
+          "available": false,
+          "reason": "Needs a Kubernetes cluster to audit"
+        },
+        "wsl": {
+          "source": "github",
+          "repo": "aquasecurity/kube-bench",
+          "asset": "kube-bench_{version}_linux_{arch}.tar.gz",
+          "arch_map": {
+            "x64": "amd64",
+            "arm64": "arm64"
+          },
+          "checksum": "kube-bench_{version}_checksums.txt"
+        },
+        "warning": "Needs access to a Kubernetes cluster."
+      }
     }
   ],
   "id": "cloud/kube-bench",

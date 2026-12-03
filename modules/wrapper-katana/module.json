@@ -7,7 +7,37 @@
     {
       "command": "katana",
       "install_hint": "Install Katana from your distribution packages or with go install github.com/projectdiscovery/katana/cmd/katana@latest.",
-      "name": "Katana"
+      "name": "Katana",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "katana",
+          "fallback": {
+            "source": "go",
+            "module": "github.com/projectdiscovery/katana/cmd/katana@latest"
+          }
+        },
+        "macos": {
+          "source": "brew",
+          "package": "katana",
+          "fallback": {
+            "source": "go",
+            "module": "github.com/projectdiscovery/katana/cmd/katana@latest"
+          }
+        },
+        "termux": {
+          "source": "go",
+          "module": "github.com/projectdiscovery/katana/cmd/katana@latest"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "katana",
+          "fallback": {
+            "source": "go",
+            "module": "github.com/projectdiscovery/katana/cmd/katana@latest"
+          }
+        }
+      }
     }
   ],
   "id": "recon/katana",

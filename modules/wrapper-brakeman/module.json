@@ -7,7 +7,25 @@
     {
       "command": "brakeman",
       "install_hint": "Install Brakeman from your distribution packages or with gem install brakeman.",
-      "name": "Brakeman"
+      "name": "Brakeman",
+      "install": {
+        "linux": {
+          "source": "gem",
+          "package": "brakeman"
+        },
+        "macos": {
+          "source": "gem",
+          "package": "brakeman"
+        },
+        "termux": {
+          "source": "gem",
+          "package": "brakeman"
+        },
+        "wsl": {
+          "source": "gem",
+          "package": "brakeman"
+        }
+      }
     }
   ],
   "id": "code-audit/brakeman",

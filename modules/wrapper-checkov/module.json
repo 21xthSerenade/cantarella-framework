@@ -7,7 +7,25 @@
     {
       "command": "checkov",
       "install_hint": "Install Checkov from your distribution packages or with pipx install checkov.",
-      "name": "Checkov"
+      "name": "Checkov",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "checkov"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "checkov"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "checkov"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "checkov"
+        }
+      }
     }
   ],
   "id": "cloud/checkov",

@@ -7,7 +7,33 @@
     {
       "command": "terrascan",
       "install_hint": "Install Terrascan from your distribution packages or the Terrascan releases.",
-      "name": "Terrascan"
+      "name": "Terrascan",
+      "install": {
+        "linux": {
+          "source": "github",
+          "repo": "tenable/terrascan",
+          "asset": "terrascan_{version}_Linux_{arch}.tar.gz",
+          "checksum": "terrascan_{version}_checksums.txt"
+        },
+        "macos": {
+          "source": "github",
+          "repo": "tenable/terrascan",
+          "asset": "terrascan_{version}_Darwin_{arch}.tar.gz",
+          "checksum": "terrascan_{version}_checksums.txt"
+        },
+        "termux": {
+          "source": "github",
+          "repo": "tenable/terrascan",
+          "asset": "terrascan_{version}_Linux_{arch}.tar.gz",
+          "checksum": "terrascan_{version}_checksums.txt"
+        },
+        "wsl": {
+          "source": "github",
+          "repo": "tenable/terrascan",
+          "asset": "terrascan_{version}_Linux_{arch}.tar.gz",
+          "checksum": "terrascan_{version}_checksums.txt"
+        }
+      }
     }
   ],
   "id": "cloud/terrascan",

@@ -7,7 +7,25 @@
     {
       "command": "testssl.sh",
       "install_hint": "Install testssl.sh from your distribution packages or the testssl.sh releases.",
-      "name": "testssl.sh"
+      "name": "testssl.sh",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "testssl.sh"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "testssl"
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "testssl"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "testssl.sh"
+        }
+      }
     }
   ],
   "id": "web/testssl",

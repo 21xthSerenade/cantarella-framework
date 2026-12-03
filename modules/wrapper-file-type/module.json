@@ -7,7 +7,25 @@
     {
       "command": "file",
       "install_hint": "Install file from your distribution packages.",
-      "name": "file"
+      "name": "file",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "file"
+        },
+        "macos": {
+          "source": "manual",
+          "note": "Preinstalled on macOS at /usr/bin/file. Nothing to install."
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "file"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "file"
+        }
+      }
     }
   ],
   "id": "forensics/file-type",

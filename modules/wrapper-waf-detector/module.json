@@ -7,7 +7,25 @@
     {
       "command": "wafw00f",
       "install_hint": "Install wafw00f from your distribution packages or with pipx install wafw00f.",
-      "name": "wafw00f"
+      "name": "wafw00f",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "wafw00f"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "wafw00f"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "wafw00f"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "wafw00f"
+        }
+      }
     }
   ],
   "id": "web/waf-detector",

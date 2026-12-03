@@ -7,7 +7,25 @@
     {
       "command": "ldapsearch",
       "install_hint": "Install ldapsearch from your distribution packages (openldap-clients).",
-      "name": "ldapsearch"
+      "name": "ldapsearch",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "ldap-utils"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "openldap"
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "openldap"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "ldap-utils"
+        }
+      }
     }
   ],
   "id": "internal/ldapsearch",

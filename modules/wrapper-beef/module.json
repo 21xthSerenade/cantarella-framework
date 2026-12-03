@@ -7,7 +7,29 @@
     {
       "command": "beef",
       "install_hint": "Install BeEF from your distribution packages or the BeEF repository.",
-      "name": "BeEF"
+      "name": "BeEF",
+      "install": {
+        "linux": {
+          "source": "manual",
+          "note": "Clone the BeEF repository, then run ./install inside it. BeEF runs as a web server; the wrapper only checks its version.",
+          "url": "https://github.com/beefproject/beef"
+        },
+        "macos": {
+          "source": "manual",
+          "note": "Clone the BeEF repository, then run ./install inside it. BeEF runs as a web server; the wrapper only checks its version.",
+          "url": "https://github.com/beefproject/beef"
+        },
+        "termux": {
+          "source": "manual",
+          "note": "Clone the BeEF repository, then run ./install inside it. BeEF runs as a web server; the wrapper only checks its version.",
+          "url": "https://github.com/beefproject/beef"
+        },
+        "wsl": {
+          "source": "manual",
+          "note": "Clone the BeEF repository, then run ./install inside it. BeEF runs as a web server; the wrapper only checks its version.",
+          "url": "https://github.com/beefproject/beef"
+        }
+      }
     }
   ],
   "id": "exploitation/beef",

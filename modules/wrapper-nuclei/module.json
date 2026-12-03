@@ -7,7 +7,37 @@
     {
       "command": "nuclei",
       "install_hint": "Install nuclei from your distribution packages or with Go.",
-      "name": "Nuclei"
+      "name": "Nuclei",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "nuclei",
+          "fallback": {
+            "source": "go",
+            "module": "github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest"
+          }
+        },
+        "macos": {
+          "source": "brew",
+          "package": "nuclei",
+          "fallback": {
+            "source": "go",
+            "module": "github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest"
+          }
+        },
+        "termux": {
+          "source": "go",
+          "module": "github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "nuclei",
+          "fallback": {
+            "source": "go",
+            "module": "github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest"
+          }
+        }
+      }
     }
   ],
   "id": "web/nuclei",

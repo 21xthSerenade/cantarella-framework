@@ -7,7 +7,25 @@
     {
       "command": "crunch",
       "install_hint": "Install crunch from your distribution packages.",
-      "name": "crunch"
+      "name": "crunch",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "crunch"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "crunch"
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "crunch"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "crunch"
+        }
+      }
     }
   ],
   "id": "password/crunch",

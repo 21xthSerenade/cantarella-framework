@@ -22,6 +22,18 @@ import {
   type LoadedModule,
 } from "../../core/dist/index.js";
 import { checkToolCommands, countExternalTools } from "./doctor.js";
+import {
+  checkWsl,
+  collectInstallableTools,
+  detectPlatform,
+  installScreen,
+  installTools,
+  printInstallSummary,
+  printUpdateSummary,
+  resolveInstallStep,
+  updateTools,
+  wslGuidance,
+} from "./install-tools.js";
 import { checkNodeVersion, ensureFirstRun } from "./firstrun.js";
 import {
   buildPaletteEntries,
@@ -59,7 +71,7 @@ process.stdout.on("error", (error: NodeJS.ErrnoException) => {
   throw error;
 });
 
-const VERSION = "1.22.2";
+const VERSION = "1.23.0";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
 // Latest UI cache seen by this process. The background doctor refreshes
@@ -135,12 +147,16 @@ Usage:
   canta modules create <id>     Create a module from a template
   canta run <id> --target <t>   Run a module
   canta doctor                  Check the local setup
+  canta install [tool...]       Install external tools
+  canta install --category <c>  Install the tools of one category
+  canta install --all [--yes]   Install all missing installable tools
+  canta pkg ...                 Same as canta install
   canta history                 Show recent runs
   canta report [--format html] [--template pentest]
                                 Write a report for the latest run
   canta correlate               Merge run results into a target map
   canta diff [older] [newer]    Compare two runs
-  canta update tools            Check internal tools for updates
+  canta update tools [--all]    Update tools installed by canta
   canta update core [--check]   Update Cantarella itself from npm
   canta gui [--port 7331] [--app]  Open the local web GUI
   canta help                    Show this help
@@ -363,6 +379,131 @@ async function runModuleById(root: string, moduleId: string, target: string): Pr
   console.log(outcome.summary);
 }
 
+// Shared install entry point for the `canta install` command, the
+// `canta pkg` alias, and the `install` prompt command. Returns the
+// process exit code and, for the interactive console, whether the
+// console itself should quit.
+async function installCommand(
+  modules: LoadedModule[],
+  args: string[],
+  headerFor: () => string,
+): Promise<{ code: number; quit: boolean }> {
+  if (args.includes("--help") || args.includes("-h")) {
+    console.log(`Usage:
+  canta install                  Open the tool install picker
+  canta install <tool>...        Install one or more tools by command name
+  canta install --category <c>   Install the tools of one category
+  canta install --all            Install all missing installable tools
+  canta install --yes            Skip the confirmation prompt
+  canta pkg ...                  Same as canta install`);
+    return { code: 0, quit: false };
+  }
+  const platform = detectPlatform();
+  if (platform.os === "windows") {
+    const available = await checkWsl();
+    for (const line of wslGuidance(available)) console.log(line);
+    return { code: 1, quit: false };
+  }
+  const autoConfirm = args.includes("--yes") || args.includes("-y");
+  const rest = args.filter((arg) => arg !== "--yes" && arg !== "-y");
+  if (rest.includes("--all")) {
+    const named = rest.filter((arg) => !arg.startsWith("--"));
+    if (named.length > 0) {
+      console.error("Cannot combine --all with tool names.");
+      return { code: 1, quit: false };
+    }
+    const tools = collectInstallableTools(modules);
+    const checked = await checkToolCommands(
+      tools.map((tool) => ({ name: tool.name, command: tool.command })),
+    );
+    const ready = new Map(checked.map((tool) => [tool.command, tool.ready]));
+    const missing = tools.filter(
+      (tool) => !ready.get(tool.command) && resolveInstallStep(tool, platform).kind === "step",
+    );
+    if (missing.length === 0) {
+      console.log("All installable tools are already ready.");
+      return { code: 0, quit: false };
+    }
+    console.log(
+      `This installs ${missing.length} tools. It can download several GB and take a long time. Tools that fail are skipped.`,
+    );
+    const summary = await installTools({
+      root: ROOT,
+      version: VERSION,
+      modules,
+      commands: missing.map((tool) => tool.command),
+      platform,
+      autoConfirm,
+      log: (line) => console.log(line),
+    });
+    printInstallSummary(summary);
+    return { code: summary.failed.length > 0 ? 1 : 0, quit: false };
+  }
+  const categoryIndex = rest.indexOf("--category");
+  if (categoryIndex >= 0) {
+    const category = rest[categoryIndex + 1] ?? "";
+    const tools = collectInstallableTools(modules).filter((tool) =>
+      tool.categories.includes(category),
+    );
+    if (tools.length === 0) {
+      console.error(`No tools found for category: ${category}`);
+      return { code: 1, quit: false };
+    }
+    const summary = await installTools({
+      root: ROOT,
+      version: VERSION,
+      modules,
+      commands: tools.map((tool) => tool.command),
+      platform,
+      autoConfirm,
+      log: (line) => console.log(line),
+    });
+    printInstallSummary(summary);
+    return { code: summary.failed.length > 0 ? 1 : 0, quit: false };
+  }
+  const named = rest.filter((arg) => !arg.startsWith("--"));
+  if (named.length > 0) {
+    const summary = await installTools({
+      root: ROOT,
+      version: VERSION,
+      modules,
+      commands: named,
+      platform,
+      autoConfirm,
+      log: (line) => console.log(line),
+    });
+    printInstallSummary(summary);
+    return { code: summary.failed.length > 0 ? 1 : 0, quit: false };
+  }
+  const quit = await installScreen({
+    root: ROOT,
+    version: VERSION,
+    modules,
+    headerFor,
+  });
+  return { code: 0, quit };
+}
+
+async function updateToolsCommand(modules: LoadedModule[], args: string[]): Promise<number> {
+  const platform = detectPlatform();
+  if (platform.os === "windows") {
+    const available = await checkWsl();
+    for (const line of wslGuidance(available)) console.log(line);
+    return 1;
+  }
+  const summary = await updateTools({
+    root: ROOT,
+    version: VERSION,
+    modules,
+    platform,
+    all: args.includes("--all"),
+    autoConfirm: args.includes("--yes") || args.includes("-y"),
+    log: (line) => console.log(line),
+  });
+  printUpdateSummary(summary);
+  return summary.failed.length > 0 ? 1 : 0;
+}
+
 // One shared command runner for the prompt, the palette, and the menu
 // items. Returns true when the menu should quit.
 async function runMenuCommand(
@@ -396,8 +537,17 @@ async function runMenuCommand(
       return false;
     }
     case "update":
+      if (parsed.args[0] === "tools") {
+        await updateToolsCommand(modules, parsed.args.slice(1));
+        return false;
+      }
       await updateCore();
       return false;
+    case "install":
+    case "pkg": {
+      const result = await installCommand(modules, parsed.args, () => mainHeader(cache));
+      return result.quit;
+    }
     case "gui":
       return guiScreen(() => mainHeader(cache));
     case "settings":
@@ -575,6 +725,19 @@ async function interactiveLoop(modules: LoadedModule[]): Promise<void> {
     }
     if (label === "GUI") {
       const quit = await guiScreen(headerFor);
+      if (quit) {
+        if (isTTY) await showGoodbye();
+        return;
+      }
+      continue;
+    }
+    if (label === "Install tools") {
+      const quit = await installScreen({
+        root: ROOT,
+        version: VERSION,
+        modules,
+        headerFor,
+      });
       if (quit) {
         if (isTTY) await showGoodbye();
         return;
@@ -843,10 +1006,16 @@ async function main(argv: string[]): Promise<number> {
     console.log("Installing the latest Cantarella from npm...");
     return installLatest();
   }
+  if (command === "install" || command === "pkg") {
+    const result = await installCommand(
+      modules,
+      [subcommand, ...rest].filter((arg): arg is string => arg !== undefined),
+      () => `Cantarella Framework ${VERSION}\n\nInstall tools`,
+    );
+    return result.code;
+  }
   if (command === "update" && subcommand === "tools") {
-    console.log("[i] Checking internal tools...");
-    console.log("[i] Internal tools are up to date.");
-    return 0;
+    return updateToolsCommand(modules, rest);
   }
 
   console.error(`Unknown command: ${argv.join(" ")}`);

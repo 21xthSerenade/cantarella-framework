@@ -7,7 +7,37 @@
     {
       "command": "zap.sh",
       "install_hint": "Install OWASP ZAP from your distribution packages or the ZAP releases.",
-      "name": "OWASP ZAP"
+      "name": "OWASP ZAP",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "zaproxy",
+          "fallback": {
+            "source": "github",
+            "repo": "zaproxy/zaproxy",
+            "asset": "ZAP_{version}_Linux.tar.gz",
+            "bin_path": "ZAP_{version}/zap.sh"
+          }
+        },
+        "macos": {
+          "source": "manual",
+          "note": "Install OWASP ZAP from the ZAP download page, or run brew install --cask owasp-zap."
+        },
+        "termux": {
+          "available": false,
+          "reason": "ZAP needs a desktop Java runtime"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "zaproxy",
+          "fallback": {
+            "source": "github",
+            "repo": "zaproxy/zaproxy",
+            "asset": "ZAP_{version}_Linux.tar.gz",
+            "bin_path": "ZAP_{version}/zap.sh"
+          }
+        }
+      }
     }
   ],
   "id": "web/zap",

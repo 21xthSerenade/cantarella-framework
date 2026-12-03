@@ -7,7 +7,47 @@
     {
       "command": "grype",
       "install_hint": "Install Grype from your distribution packages or the Grype releases.",
-      "name": "Grype"
+      "name": "Grype",
+      "install": {
+        "linux": {
+          "source": "github",
+          "repo": "anchore/grype",
+          "asset": "grype_{version}_linux_{arch}.tar.gz",
+          "arch_map": {
+            "x64": "amd64",
+            "arm64": "arm64"
+          },
+          "checksum": "grype_{version}_checksums.txt"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "grype",
+          "fallback": {
+            "source": "github",
+            "repo": "anchore/grype",
+            "asset": "grype_{version}_darwin_{arch}.tar.gz",
+            "arch_map": {
+              "x64": "amd64",
+              "arm64": "arm64"
+            },
+            "checksum": "grype_{version}_checksums.txt"
+          }
+        },
+        "termux": {
+          "source": "go",
+          "module": "github.com/anchore/grype/cmd/grype@latest"
+        },
+        "wsl": {
+          "source": "github",
+          "repo": "anchore/grype",
+          "asset": "grype_{version}_linux_{arch}.tar.gz",
+          "arch_map": {
+            "x64": "amd64",
+            "arm64": "arm64"
+          },
+          "checksum": "grype_{version}_checksums.txt"
+        }
+      }
     }
   ],
   "id": "devsecops/grype",

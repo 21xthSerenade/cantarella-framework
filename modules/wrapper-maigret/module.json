@@ -7,7 +7,25 @@
     {
       "command": "maigret",
       "install_hint": "Install Maigret from your distribution packages or with pipx install maigret.",
-      "name": "Maigret"
+      "name": "Maigret",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "maigret"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "maigret"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "maigret"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "maigret"
+        }
+      }
     }
   ],
   "id": "osint/maigret",

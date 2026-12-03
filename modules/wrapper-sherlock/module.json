@@ -7,7 +7,25 @@
     {
       "command": "sherlock",
       "install_hint": "Install sherlock with pipx install sherlock-project or from your distribution packages.",
-      "name": "Sherlock"
+      "name": "Sherlock",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "sherlock-project"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "sherlock-project"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "sherlock-project"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "sherlock-project"
+        }
+      }
     }
   ],
   "id": "osint/sherlock",

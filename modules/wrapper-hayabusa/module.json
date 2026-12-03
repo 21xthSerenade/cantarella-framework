@@ -7,7 +7,29 @@
     {
       "command": "hayabusa",
       "install_hint": "Install Hayabusa from your distribution packages or the Hayabusa releases.",
-      "name": "Hayabusa"
+      "name": "Hayabusa",
+      "install": {
+        "linux": {
+          "source": "manual",
+          "note": "Download the release for your system from the Hayabusa releases and place the binary on PATH.",
+          "url": "https://github.com/Yamato-Security/hayabusa/releases"
+        },
+        "macos": {
+          "source": "manual",
+          "note": "Download the release for your system from the Hayabusa releases and place the binary on PATH.",
+          "url": "https://github.com/Yamato-Security/hayabusa/releases"
+        },
+        "termux": {
+          "source": "manual",
+          "note": "Download the release for your system from the Hayabusa releases and place the binary on PATH.",
+          "url": "https://github.com/Yamato-Security/hayabusa/releases"
+        },
+        "wsl": {
+          "source": "manual",
+          "note": "Download the release for your system from the Hayabusa releases and place the binary on PATH.",
+          "url": "https://github.com/Yamato-Security/hayabusa/releases"
+        }
+      }
     }
   ],
   "id": "incident-response/hayabusa",

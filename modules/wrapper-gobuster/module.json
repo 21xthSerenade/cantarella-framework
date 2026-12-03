@@ -7,7 +7,43 @@
     {
       "command": "gobuster",
       "install_hint": "Install Gobuster from your distribution packages or the OJ Gobuster releases.",
-      "name": "Gobuster"
+      "name": "Gobuster",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "gobuster",
+          "fallback": {
+            "source": "github",
+            "repo": "OJ/gobuster",
+            "asset": "gobuster_{version}_Linux_{arch}.tar.gz",
+            "checksum": "gobuster_{version}_checksums.txt"
+          }
+        },
+        "macos": {
+          "source": "brew",
+          "package": "gobuster",
+          "fallback": {
+            "source": "github",
+            "repo": "OJ/gobuster",
+            "asset": "gobuster_{version}_Darwin_{arch}.tar.gz",
+            "checksum": "gobuster_{version}_checksums.txt"
+          }
+        },
+        "termux": {
+          "source": "go",
+          "module": "github.com/OJ/gobuster/v3@latest"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "gobuster",
+          "fallback": {
+            "source": "github",
+            "repo": "OJ/gobuster",
+            "asset": "gobuster_{version}_Linux_{arch}.tar.gz",
+            "checksum": "gobuster_{version}_checksums.txt"
+          }
+        }
+      }
     }
   ],
   "id": "web/gobuster",

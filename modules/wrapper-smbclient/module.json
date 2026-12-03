@@ -7,7 +7,25 @@
     {
       "command": "smbclient",
       "install_hint": "Install smbclient from your distribution packages (samba-client).",
-      "name": "smbclient"
+      "name": "smbclient",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "smbclient"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "samba"
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "samba"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "smbclient"
+        }
+      }
     }
   ],
   "id": "internal/smbclient",

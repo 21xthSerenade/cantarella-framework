@@ -7,7 +7,25 @@
     {
       "command": "waybackurls",
       "install_hint": "Install waybackurls with go install github.com/tomnomnom/waybackurls@latest.",
-      "name": "waybackurls"
+      "name": "waybackurls",
+      "install": {
+        "linux": {
+          "source": "go",
+          "module": "github.com/tomnomnom/waybackurls@latest"
+        },
+        "macos": {
+          "source": "go",
+          "module": "github.com/tomnomnom/waybackurls@latest"
+        },
+        "termux": {
+          "source": "go",
+          "module": "github.com/tomnomnom/waybackurls@latest"
+        },
+        "wsl": {
+          "source": "go",
+          "module": "github.com/tomnomnom/waybackurls@latest"
+        }
+      }
     }
   ],
   "id": "bug-bounty/waybackurls",

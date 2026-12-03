@@ -7,7 +7,25 @@
     {
       "command": "frida-ps",
       "install_hint": "Install frida-tools from your distribution packages or with pipx install frida-tools.",
-      "name": "frida-ps"
+      "name": "frida-ps",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "frida-tools"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "frida-tools"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "frida-tools"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "frida-tools"
+        }
+      }
     }
   ],
   "id": "mobile/frida",

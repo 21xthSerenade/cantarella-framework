@@ -7,7 +7,29 @@
     {
       "command": "rustscan",
       "install_hint": "Install RustScan from your distribution packages or the RustScan releases.",
-      "name": "RustScan"
+      "name": "RustScan",
+      "install": {
+        "linux": {
+          "source": "cargo",
+          "package": "rustscan",
+          "note": "Compiles from source; takes several minutes."
+        },
+        "macos": {
+          "source": "cargo",
+          "package": "rustscan",
+          "note": "Compiles from source; takes several minutes."
+        },
+        "termux": {
+          "source": "cargo",
+          "package": "rustscan",
+          "note": "Compiles from source; takes several minutes."
+        },
+        "wsl": {
+          "source": "cargo",
+          "package": "rustscan",
+          "note": "Compiles from source; takes several minutes."
+        }
+      }
     }
   ],
   "id": "network/rustscan",

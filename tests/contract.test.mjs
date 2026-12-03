@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, stat } from "node:fs/promises";
+import { mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { CATEGORIES, discoverModules, findModule, runModule } from "../packages/core/dist/index.js";
-import { validateManifest } from "../packages/module-sdk/dist/index.js";
+import { validateManifest, validateToolInstall } from "../packages/module-sdk/dist/index.js";
 import {
   BANNER,
   COMPACT_BANNER,
@@ -51,6 +51,16 @@ import {
 } from "../packages/cli/dist/uicache.js";
 import { checkNodeVersion, ensureFirstRun } from "../packages/cli/dist/firstrun.js";
 import { checkToolCommands, countExternalTools } from "../packages/cli/dist/doctor.js";
+import {
+  buildInstallCommands,
+  buildUpdateCommands,
+  collectInstallableTools,
+  detectPlatform,
+  installTools,
+  resolveInstallStep,
+  sourceLabel,
+  updateTools,
+} from "../packages/cli/dist/install-tools.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -4357,13 +4367,13 @@ test("main header renders banner, dividers and info in order", () => {
   assert.ok(unknownHeader.includes("Update: Unknown"));
 });
 
-test("main menu lists all 22 categories, then Help, Update, Settings, GUI, Exit", () => {
+test("main menu lists all 22 categories, then Help, Update, Settings, GUI, Install tools, Exit", () => {
   assert.equal(CATEGORIES.length, 22);
   const items = buildMainMenuItems(CATEGORIES);
-  assert.equal(items.length, 27);
+  assert.equal(items.length, 28);
   assert.deepEqual(
     items.map((item) => item.label),
-    [...CATEGORIES.map((category) => category.name), "Help", "Update", "Settings", "GUI", "Exit"],
+    [...CATEGORIES.map((category) => category.name), "Help", "Update", "Settings", "GUI", "Install tools", "Exit"],
   );
 });
 
@@ -4392,18 +4402,18 @@ test("menu layout picks two columns only when wide and tall enough", () => {
 });
 
 test("grid navigation moves within columns and across them", () => {
-  assert.equal(gridMove(0, "down", 27), 1);
-  assert.equal(gridMove(12, "down", 27), 13);
-  assert.equal(gridMove(0, "up", 27), 13);
-  assert.equal(gridMove(13, "up", 27), 12);
-  assert.equal(gridMove(0, "right", 27), 14);
-  assert.equal(gridMove(13, "left", 27), 26);
-  assert.equal(gridMove(25, "right", 27), 11);
-  assert.equal(gridMove(7, "right", 27), 21);
-  assert.equal(gridMove(20, "left", 27), 6);
-  assert.equal(gridMove(0, "left", 27), 14);
-  assert.equal(gridMove(12, "right", 25), 24);
-  assert.equal(gridMove(24, "down", 25), 13);
+  assert.equal(gridMove(0, "down", 28), 1);
+  assert.equal(gridMove(13, "down", 28), 0);
+  assert.equal(gridMove(0, "up", 28), 13);
+  assert.equal(gridMove(14, "up", 28), 27);
+  assert.equal(gridMove(0, "right", 28), 14);
+  assert.equal(gridMove(14, "left", 28), 0);
+  assert.equal(gridMove(27, "right", 28), 13);
+  assert.equal(gridMove(7, "right", 28), 21);
+  assert.equal(gridMove(21, "left", 28), 7);
+  assert.equal(gridMove(0, "left", 28), 14);
+  assert.equal(gridMove(13, "right", 28), 27);
+  assert.equal(gridMove(27, "down", 28), 14);
 });
 
 test("menu window shows a slice with more above and below indicators", () => {
@@ -4413,19 +4423,19 @@ test("menu window shows a slice with more above and below indicators", () => {
     hasAbove: false,
     hasBelow: false,
   });
-  assert.deepEqual(computeMenuWindow(27, 0, 10), {
+  assert.deepEqual(computeMenuWindow(28, 0, 10), {
     start: 0,
     end: 9,
     hasAbove: false,
     hasBelow: true,
   });
-  assert.deepEqual(computeMenuWindow(27, 26, 10), {
-    start: 18,
-    end: 27,
+  assert.deepEqual(computeMenuWindow(28, 27, 10), {
+    start: 19,
+    end: 28,
     hasAbove: true,
     hasBelow: false,
   });
-  const middle = computeMenuWindow(27, 13, 10);
+  const middle = computeMenuWindow(28, 13, 10);
   assert.equal(middle.hasAbove, true);
   assert.equal(middle.hasBelow, true);
   assert.ok(middle.start <= 13 && 13 < middle.end);
@@ -4442,11 +4452,14 @@ test("submenu items end with Back and never Exit", () => {
 });
 
 test("help screen shows keybindings without double hyphens", () => {
-  const help = helpScreen("1.22.0");
+  const help = helpScreen("1.23.0");
   assert.ok(help.includes("Up / Down arrows"));
   assert.ok(help.includes("Esc"));
   assert.ok(help.includes("canta modules list"));
-  assert.ok(!help.includes("--"));
+  assert.ok(help.includes("canta install"));
+  assert.ok(help.includes("canta update tools"));
+  const keysSection = help.split("Usage:")[0];
+  assert.ok(!keysSection.includes("--"));
   assert.ok(!help.includes("—"));
 });
 
@@ -4579,7 +4592,7 @@ test("first run creates the runtime workspace without an install script", async 
       },
     );
   });
-  assert.equal(out.trim(), "1.22.2");
+  assert.equal(out.trim(), "1.23.0");
   await stat(path.join(home, "cache"));
   await stat(path.join(home, "runs"));
   const pkg = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
@@ -4587,7 +4600,7 @@ test("first run creates the runtime workspace without an install script", async 
   assert.ok(!pkg.files.includes("scripts/postinstall.mjs"));
 });
 
-test("cli reports version 1.22.2", async () => {
+test("cli reports version 1.23.0", async () => {
   const { execFile } = await import("node:child_process");
   const out = await new Promise((resolve, reject) => {
     execFile("node", [path.join(root, "packages/cli/dist/cli.js"), "--version"], (error, stdout) => {
@@ -4595,10 +4608,10 @@ test("cli reports version 1.22.2", async () => {
       else resolve(stdout);
     });
   });
-  assert.equal(out.trim(), "1.22.2");
+  assert.equal(out.trim(), "1.23.0");
 });
 
-test("discovery still finds at least 186 modules in 1.22.0", async () => {
+test("discovery still finds at least 186 modules in 1.23.0", async () => {
   const modules = await discoverModules(root);
   assert.ok(modules.length >= 186, `expected at least 186 modules, got ${modules.length}`);
 });
@@ -4627,6 +4640,13 @@ test("prompt parses commands with args and rejects unknown ones", () => {
   assert.equal(parsePromptCommand("   "), null);
   assert.ok(isKnownPromptCommand("doctor"));
   assert.ok(isKnownPromptCommand("QUIT"));
+  assert.ok(isKnownPromptCommand("install"));
+  assert.ok(isKnownPromptCommand("pkg"));
+  assert.deepEqual(parsePromptCommand("install nuclei httpx"), {
+    name: "install",
+    args: ["nuclei", "httpx"],
+  });
+  assert.deepEqual(parsePromptCommand("update tools"), { name: "update", args: ["tools"] });
   assert.ok(!isKnownPromptCommand("explode"));
 });
 
@@ -5060,4 +5080,504 @@ test("gui screen starts stopped, starts on open, and flips to stopped when the w
   } finally {
     if (child.exitCode === null) child.kill("SIGKILL");
   }
+});
+
+// ---------------------------------------------------------------------------
+// Tool install manager (v1.23.0)
+// ---------------------------------------------------------------------------
+
+const LINUX = detectPlatform({
+  platform: "linux",
+  procVersion: "Linux version 6.8.0-generic",
+  osRelease: 'ID=ubuntu\nNAME="Ubuntu"\n',
+});
+const MACOS = detectPlatform({ platform: "darwin" });
+const WSL_PLATFORM = detectPlatform({
+  platform: "linux",
+  procVersion: "Linux version 5.15.90.1-microsoft-standard-WSL2",
+  osRelease: 'ID=debian\nNAME="Debian GNU/Linux"\n',
+});
+const WINDOWS = detectPlatform({ platform: "win32" });
+const TERMUX = detectPlatform({
+  platform: "linux",
+  env: { PREFIX: "/data/data/com.termux/files/usr", TERMUX_VERSION: "0.118.0" },
+  procVersion: "Linux version 6.1.0-android",
+  osRelease: "ID=termux\nNAME=\"Termux\"\n",
+});
+
+function fakeInstallModules() {
+  return [
+    {
+      manifest: {
+        id: "web/fake-a",
+        category: "web",
+        kind: "wrapper",
+        external_tools: [
+          {
+            name: "Fake A",
+            command: "canta-fake-a",
+            install_hint: "go install example.com/canta-fake-a",
+            install: {
+              linux: { source: "go", module: "example.com/canta-fake-a" },
+              macos: { source: "go", module: "example.com/canta-fake-a" },
+              termux: { source: "go", module: "example.com/canta-fake-a" },
+              wsl: { source: "go", module: "example.com/canta-fake-a" },
+            },
+          },
+        ],
+      },
+    },
+    {
+      manifest: {
+        id: "web/fake-b",
+        category: "web",
+        kind: "wrapper",
+        external_tools: [
+          {
+            name: "Fake B",
+            command: "canta-fake-b",
+            install_hint: "apt install canta-fake-b",
+            install: {
+              linux: { source: "apt", package: "canta-fake-b" },
+              macos: { source: "brew", package: "canta-fake-b" },
+              termux: { source: "pkg", package: "canta-fake-b" },
+              wsl: { source: "apt", package: "canta-fake-b" },
+            },
+          },
+        ],
+      },
+    },
+    {
+      manifest: {
+        id: "web/fake-c",
+        category: "web",
+        kind: "wrapper",
+        external_tools: [
+          {
+            name: "Fake C",
+            command: "canta-fake-c",
+            install_hint: "manual",
+            install: {
+              linux: { source: "manual", note: "Download it from the vendor site." },
+              macos: { source: "manual", note: "Download it from the vendor site." },
+              termux: { source: "manual", note: "Download it from the vendor site." },
+              wsl: { source: "manual", note: "Download it from the vendor site." },
+            },
+          },
+        ],
+      },
+    },
+    {
+      manifest: {
+        id: "web/fake-d",
+        category: "web",
+        kind: "wrapper",
+        external_tools: [
+          {
+            name: "Fake D",
+            command: "canta-fake-d",
+            install_hint: "apt install canta-fake-d",
+            install: {
+              linux: { source: "apt", package: "canta-fake-d" },
+              macos: { source: "brew", package: "canta-fake-d" },
+              termux: { source: "pkg", package: "canta-fake-d" },
+              wsl: { source: "apt", package: "canta-fake-d" },
+            },
+          },
+        ],
+      },
+    },
+  ];
+}
+
+test("every external tool in the repo has a valid install recipe", async () => {
+  const modules = await discoverModules(root);
+  const tools = collectInstallableTools(modules);
+  assert.equal(tools.length, 126, `expected 126 distinct commands, got ${tools.length}`);
+  for (const tool of tools) {
+    assert.ok(tool.recipe !== null, `${tool.command} has no install recipe`);
+  }
+  const withoutRecipe = tools.filter((tool) => tool.recipe === null);
+  assert.equal(withoutRecipe.length, 0);
+  const missingSource = tools.filter((tool) => tool.recipe !== null && !tool.recipe.linux);
+  assert.equal(missingSource.length, 0);
+});
+
+test("install recipe schema rejects bad recipes", () => {
+  assert.throws(
+    () => validateToolInstall({ linux: { source: "winget", package: "x" } }),
+    /invalid install source/,
+  );
+  assert.throws(
+    () => validateToolInstall({ linux: { source: "apt" } }),
+    /has no package name/,
+  );
+  assert.throws(
+    () => validateToolInstall({ linux: { source: "go" } }),
+    /has no module path/,
+  );
+  assert.throws(
+    () => validateToolInstall({ linux: { source: "github" } }),
+    /has no owner\/repo/,
+  );
+  assert.throws(
+    () => validateToolInstall({ linux: { source: "manual" } }),
+    /has no instructions/,
+  );
+  assert.throws(
+    () => validateToolInstall({ linux: { source: "apt", package: "x", note: "  " } }),
+    /has an empty note/,
+  );
+  assert.throws(
+    () => validateToolInstall({ windows: { source: "apt", package: "x" } }),
+    /unknown key/,
+  );
+  assert.throws(
+    () =>
+      validateToolInstall({
+        linux: {
+          source: "apt",
+          package: "x",
+          fallback: { source: "go", module: "example.com/x", fallback: { source: "apt", package: "y" } },
+        },
+      }),
+    /must not have its own fallback/,
+  );
+  assert.throws(
+    () => validateToolInstall({ linux: { available: false } }),
+    /has no reason/,
+  );
+  assert.doesNotThrow(() =>
+    validateToolInstall({
+      linux: { source: "apt", package: "nmap" },
+      macos: { source: "brew", package: "nmap" },
+      termux: { source: "pkg", package: "nmap" },
+      wsl: { source: "apt", package: "nmap" },
+      warning: "Needs a network.",
+    }),
+  );
+  assert.doesNotThrow(() =>
+    validateToolInstall({
+      linux: { available: false, reason: "Needs real wifi hardware." },
+      macos: { available: false, reason: "Needs real wifi hardware." },
+      termux: { available: false, reason: "Needs real wifi hardware." },
+      wsl: { available: false, reason: "Needs real wifi hardware." },
+      warning: "Needs real wifi hardware.",
+    }),
+  );
+});
+
+test("platform detection covers linux, macos, termux, wsl and windows", () => {
+  assert.equal(LINUX.os, "linux");
+  assert.equal(LINUX.key, "linux");
+  assert.equal(LINUX.distro, "ubuntu");
+  assert.equal(LINUX.wsl, false);
+  assert.equal(MACOS.os, "macos");
+  assert.equal(MACOS.key, "macos");
+  assert.equal(TERMUX.os, "termux");
+  assert.equal(TERMUX.key, "termux");
+  assert.equal(WSL_PLATFORM.os, "linux");
+  assert.equal(WSL_PLATFORM.wsl, true);
+  assert.equal(WSL_PLATFORM.key, "wsl");
+  assert.equal(WINDOWS.os, "windows");
+  assert.equal(WINDOWS.key, "wsl");
+});
+
+test("resolveInstallStep honours per-platform availability", async () => {
+  const modules = fakeInstallModules();
+  const tools = collectInstallableTools(modules);
+  const fakeA = tools.find((tool) => tool.command === "canta-fake-a");
+  const fakeC = tools.find((tool) => tool.command === "canta-fake-c");
+  assert.ok(fakeA);
+  assert.ok(fakeC);
+  assert.deepEqual(resolveInstallStep(fakeA, LINUX), {
+    kind: "step",
+    step: { source: "go", module: "example.com/canta-fake-a" },
+  });
+  assert.equal(resolveInstallStep(fakeC, LINUX).kind, "manual");
+  const noRecipe = { name: "None", command: "canta-none", categories: ["web"], recipe: null };
+  assert.deepEqual(resolveInstallStep(noRecipe, LINUX), { kind: "none", hint: undefined });
+  const wireless = collectInstallableTools(await discoverModules(root)).find(
+    (tool) => tool.command === "aircrack-ng",
+  );
+  assert.ok(wireless, "aircrack-ng must be in the picker");
+  assert.deepEqual(resolveInstallStep(wireless, WSL_PLATFORM), {
+    kind: "unavailable",
+    reason: "Needs real wifi hardware",
+  });
+});
+
+test("wireless tools carry the hardware warning on every platform", async () => {
+  const tools = collectInstallableTools(await discoverModules(root));
+  const wifi = ["aircrack-ng", "wifite", "reaver", "hcxdumptool", "kismetdb", "bettercap"];
+  for (const command of wifi) {
+    const tool = tools.find((entry) => entry.command === command);
+    assert.ok(tool, `${command} missing from the picker`);
+    assert.ok(tool.recipe?.warning, `${command} has no warning`);
+    assert.match(tool.recipe.warning, /wifi hardware/);
+    assert.deepEqual(resolveInstallStep(tool, WSL_PLATFORM).kind, "unavailable");
+  }
+  const arpScan = tools.find((entry) => entry.command === "arp-scan");
+  assert.ok(arpScan, "arp-scan missing from the picker");
+  assert.ok(arpScan.recipe?.warning, "arp-scan has no warning");
+  assert.match(arpScan.recipe.warning, /raw socket/);
+  assert.deepEqual(resolveInstallStep(arpScan, WSL_PLATFORM).kind, "unavailable");
+});
+
+test("install command builder covers every source", () => {
+  const linux = detectPlatform({
+    platform: "linux",
+    procVersion: "Linux version 6.8.0-generic",
+    osRelease: 'ID=ubuntu\nNAME="Ubuntu"\n',
+  });
+  const apt = buildInstallCommands({ source: "apt", package: "nmap" }, linux);
+  assert.deepEqual(apt.commands, [["sudo", "apt-get", "install", "-y", "nmap"]]);
+  assert.equal(apt.needsSudo, true);
+  assert.equal(apt.prerequisite, null);
+  assert.deepEqual(buildInstallCommands({ source: "brew", package: "nmap" }, MACOS).commands, [
+    ["brew", "install", "nmap"],
+  ]);
+  assert.deepEqual(buildInstallCommands({ source: "pkg", package: "nmap" }, TERMUX).commands, [
+    ["pkg", "install", "-y", "nmap"],
+  ]);
+  const go = buildInstallCommands(
+    { source: "go", module: "github.com/projectdiscovery/nuclei/v3/cmd/nuclei" },
+    linux,
+  );
+  assert.deepEqual(go.commands, [
+    ["go", "install", "github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest"],
+  ]);
+  assert.ok(go.prerequisite !== null, "go install needs a Go prerequisite on linux");
+  assert.deepEqual(buildInstallCommands({ source: "pipx", package: "sqlmap" }, linux).commands, [
+    ["pipx", "install", "sqlmap"],
+  ]);
+  assert.deepEqual(buildInstallCommands({ source: "npm", package: "some-cli" }, linux).commands, [
+    ["npm", "install", "-g", "some-cli"],
+  ]);
+  assert.deepEqual(buildInstallCommands({ source: "cargo", package: "ripgrep" }, linux).commands, [
+    ["cargo", "install", "ripgrep"],
+  ]);
+  assert.deepEqual(buildInstallCommands({ source: "gem", package: "wpscan" }, linux).commands, [
+    ["gem", "install", "wpscan"],
+  ]);
+  assert.deepEqual(buildInstallCommands({ source: "github", repo: "x/y" }, linux).commands, []);
+  assert.deepEqual(
+    buildInstallCommands({ source: "manual", note: "do it yourself" }, linux).commands,
+    [],
+  );
+  assert.equal(sourceLabel("apt"), "apt");
+  assert.equal(sourceLabel("github"), "GitHub release");
+  assert.equal(sourceLabel("go"), "Go");
+  assert.equal(sourceLabel("pipx"), "pipx");
+});
+
+test("update command builder covers every source", () => {
+  assert.deepEqual(buildUpdateCommands({ source: "apt", package: "nmap" }, LINUX), [
+    ["sudo", "apt-get", "install", "-y", "--only-upgrade", "nmap"],
+  ]);
+  assert.deepEqual(buildUpdateCommands({ source: "brew", package: "nmap" }, MACOS), [
+    ["brew", "upgrade", "nmap"],
+  ]);
+  assert.deepEqual(buildUpdateCommands({ source: "go", module: "example.com/tool" }, LINUX), [
+    ["go", "install", "example.com/tool@latest"],
+  ]);
+  assert.deepEqual(buildUpdateCommands({ source: "pipx", package: "sqlmap" }, LINUX), [
+    ["pipx", "upgrade", "sqlmap"],
+  ]);
+  assert.deepEqual(buildUpdateCommands({ source: "npm", package: "some-cli" }, LINUX), [
+    ["npm", "update", "-g", "some-cli"],
+  ]);
+  assert.deepEqual(buildUpdateCommands({ source: "cargo", package: "ripgrep" }, LINUX), [
+    ["cargo", "install", "ripgrep"],
+  ]);
+  assert.deepEqual(buildUpdateCommands({ source: "gem", package: "wpscan" }, LINUX), [
+    ["gem", "update", "wpscan"],
+  ]);
+  assert.deepEqual(buildUpdateCommands({ source: "github", repo: "x/y" }, LINUX), []);
+  assert.deepEqual(buildUpdateCommands({ source: "manual", note: "do it yourself" }, LINUX), []);
+});
+
+test("install flow installs, records, skips failures and continues", async () => {
+  const oldHome = process.env.CANTA_HOME;
+  const home = await mkdtemp(path.join(os.tmpdir(), "cantarella-install-"));
+  process.env.CANTA_HOME = home;
+  try {
+    const modules = fakeInstallModules();
+    const installed = new Set();
+    const calls = [];
+    const runner = async (argv) => {
+      calls.push(argv);
+      const joined = argv.join(" ");
+      if (joined.includes("canta-fake-d")) return 1;
+      for (const name of ["canta-fake-a", "canta-fake-b"]) {
+        if (joined.includes(name)) installed.add(name);
+      }
+      return 0;
+    };
+    const exists = async (command) =>
+      installed.has(command) || command === "apt-get" || command === "go";
+    const logs = [];
+    const summary = await installTools({
+      root,
+      version: "1.23.0",
+      modules,
+      commands: ["canta-fake-a", "canta-fake-b", "canta-fake-c", "canta-fake-d", "canta-no-such-tool"],
+      platform: LINUX,
+      runner,
+      exists,
+      autoConfirm: true,
+      log: (line) => logs.push(line),
+    });
+    assert.deepEqual(summary.installed.sort(), ["canta-fake-a", "canta-fake-b"]);
+    assert.deepEqual(
+      summary.failed.map((entry) => entry.command).sort(),
+      ["canta-fake-d", "canta-no-such-tool"],
+    );
+    assert.ok(
+      summary.failed.some(
+        (entry) => entry.command === "canta-no-such-tool" && /Unknown tool/.test(entry.reason),
+      ),
+    );
+    assert.ok(summary.skipped.some((entry) => entry.command === "canta-fake-c"));
+    assert.ok(!summary.skipped.some((entry) => entry.command === "canta-no-such-tool"));
+    assert.ok(calls.some((call) => call[0] === "go" && call.join(" ").includes("canta-fake-a")));
+    assert.ok(calls.some((call) => call[0] === "sudo" && call.join(" ").includes("canta-fake-b")));
+    const recorded = JSON.parse(await readFile(path.join(home, "installed-tools.json"), "utf8"));
+    assert.deepEqual(
+      recorded.tools.map((entry) => entry.command).sort(),
+      ["canta-fake-a", "canta-fake-b"],
+    );
+    assert.equal(recorded.tools.find((entry) => entry.command === "canta-fake-a").source, "go");
+    assert.equal(recorded.tools.find((entry) => entry.command === "canta-fake-b").source, "apt");
+    assert.ok(logs.join("\n").includes("canta-fake-a <- Go"));
+    assert.ok(logs.join("\n").includes("canta-fake-b <- apt"));
+  } finally {
+    if (oldHome === undefined) delete process.env.CANTA_HOME;
+    else process.env.CANTA_HOME = oldHome;
+  }
+});
+
+test("update flow updates recorded tools and skips manual ones", async () => {
+  const oldHome = process.env.CANTA_HOME;
+  const home = await mkdtemp(path.join(os.tmpdir(), "cantarella-update-"));
+  process.env.CANTA_HOME = home;
+  try {
+    const modules = fakeInstallModules();
+    const installed = new Set(["canta-fake-a", "canta-fake-b"]);
+    const calls = [];
+    const runner = async (argv) => {
+      calls.push(argv);
+      return 0;
+    };
+    const exists = async (command) =>
+      installed.has(command) || command === "apt-get" || command === "go";
+    await installTools({
+      root,
+      version: "1.23.0",
+      modules,
+      commands: ["canta-fake-a", "canta-fake-b"],
+      platform: LINUX,
+      runner,
+      exists,
+      autoConfirm: true,
+      log: () => {},
+    });
+    const updateCalls = [];
+    const updateRunner = async (argv) => {
+      updateCalls.push(argv);
+      return 0;
+    };
+    const summary = await updateTools({
+      root,
+      version: "1.23.0",
+      modules,
+      platform: LINUX,
+      runner: updateRunner,
+      exists,
+      autoConfirm: true,
+      log: () => {},
+    });
+    assert.deepEqual(summary.updated.sort(), ["canta-fake-a", "canta-fake-b"]);
+    assert.ok(updateCalls.some((call) => call[0] === "go" && call.join(" ").includes("@latest")));
+    assert.ok(
+      updateCalls.some((call) => call[0] === "sudo" && call.join(" ").includes("--only-upgrade")),
+    );
+    const recorded = JSON.parse(await readFile(path.join(home, "installed-tools.json"), "utf8"));
+    assert.deepEqual(
+      recorded.tools.map((entry) => entry.command).sort(),
+      ["canta-fake-a", "canta-fake-b"],
+    );
+    recorded.tools.push({
+      command: "canta-fake-c",
+      source: "manual",
+      installed_at: new Date().toISOString(),
+      version: "1.23.0",
+    });
+    await writeFile(path.join(home, "installed-tools.json"), JSON.stringify(recorded, null, 2));
+    const manualSummary = await updateTools({
+      root,
+      version: "1.23.0",
+      modules,
+      platform: LINUX,
+      runner: updateRunner,
+      exists,
+      autoConfirm: true,
+      log: () => {},
+    });
+    assert.deepEqual(manualSummary.updated.sort(), ["canta-fake-a", "canta-fake-b"]);
+    assert.equal(manualSummary.skipped.length, 1);
+    assert.equal(manualSummary.skipped[0].command, "canta-fake-c");
+    assert.match(manualSummary.skipped[0].reason, /Manual install/);
+  } finally {
+    if (oldHome === undefined) delete process.env.CANTA_HOME;
+    else process.env.CANTA_HOME = oldHome;
+  }
+});
+
+test("update flow with no recorded tools reports nothing to update", async () => {
+  const oldHome = process.env.CANTA_HOME;
+  const home = await mkdtemp(path.join(os.tmpdir(), "cantarella-update-empty-"));
+  process.env.CANTA_HOME = home;
+  try {
+    const summary = await updateTools({
+      root,
+      version: "1.23.0",
+      modules: fakeInstallModules(),
+      platform: LINUX,
+      runner: async () => 0,
+      exists: async () => false,
+      autoConfirm: true,
+      log: () => {},
+    });
+    assert.deepEqual(summary.updated, []);
+    assert.deepEqual(summary.failed, []);
+  } finally {
+    if (oldHome === undefined) delete process.env.CANTA_HOME;
+    else process.env.CANTA_HOME = oldHome;
+  }
+});
+
+test("cli install help mentions the install command", async () => {
+  const { execFile } = await import("node:child_process");
+  const out = await new Promise((resolve, reject) => {
+    execFile(
+      "node",
+      [path.join(root, "packages/cli/dist/cli.js"), "install", "--help"],
+      (error, stdout) => {
+        if (error) reject(error);
+        else resolve(stdout);
+      },
+    );
+  });
+  assert.match(out, /canta install/);
+  assert.match(out, /canta pkg/);
+  assert.match(out, /--all/);
+});
+
+test("command palette includes the install command", async () => {
+  const modules = await discoverModules(root);
+  const entries = buildPaletteEntries(CATEGORIES, modules);
+  const install = entries.find((entry) => entry.kind === "command" && entry.label === "install");
+  assert.ok(install);
+  assert.equal(install.detail, "Install external tools");
 });

@@ -7,7 +7,27 @@
     {
       "command": "vagrant",
       "install_hint": "Install Vagrant from your distribution packages or the HashiCorp releases.",
-      "name": "Vagrant"
+      "name": "Vagrant",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "vagrant"
+        },
+        "macos": {
+          "source": "manual",
+          "note": "Install Vagrant from vagrantup.com, or run brew install --cask vagrant.",
+          "url": "https://developer.hashicorp.com/vagrant/install"
+        },
+        "termux": {
+          "available": false,
+          "reason": "Vagrant needs a hypervisor"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "vagrant",
+          "note": "Needs a hypervisor on the Windows host"
+        }
+      }
     }
   ],
   "id": "automation/vagrant",

@@ -7,7 +7,26 @@
     {
       "command": "wifite",
       "install_hint": "Install wifite from your distribution packages.",
-      "name": "wifite"
+      "name": "wifite",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "wifite"
+        },
+        "macos": {
+          "available": false,
+          "reason": "Linux only"
+        },
+        "termux": {
+          "available": false,
+          "reason": "Needs real wifi hardware"
+        },
+        "wsl": {
+          "available": false,
+          "reason": "Needs real wifi hardware"
+        },
+        "warning": "Needs real wifi hardware and monitor mode. Does not work in WSL, in a virtual machine, or in Termux."
+      }
     }
   ],
   "id": "wireless/wifite",

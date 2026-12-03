@@ -7,7 +7,26 @@
     {
       "command": "aapt",
       "install_hint": "Install aapt from your distribution packages (Android SDK build-tools).",
-      "name": "aapt"
+      "name": "aapt",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "aapt"
+        },
+        "macos": {
+          "source": "manual",
+          "note": "Install Android SDK build-tools with sdkmanager, then add build-tools/<version> to PATH.",
+          "url": "https://developer.android.com/tools/sdkmanager"
+        },
+        "termux": {
+          "available": false,
+          "reason": "Android SDK build-tools are not packaged for Termux"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "aapt"
+        }
+      }
     }
   ],
   "id": "mobile/aapt",

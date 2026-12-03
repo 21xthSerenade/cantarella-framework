@@ -7,7 +7,25 @@
     {
       "command": "snmpwalk",
       "install_hint": "Install snmpwalk from your distribution packages (net-snmp).",
-      "name": "snmpwalk"
+      "name": "snmpwalk",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "snmp"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "net-snmp"
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "net-snmp"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "snmp"
+        }
+      }
     }
   ],
   "id": "network/snmpwalk",

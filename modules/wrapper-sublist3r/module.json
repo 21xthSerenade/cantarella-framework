@@ -7,7 +7,25 @@
     {
       "command": "sublist3r",
       "install_hint": "Install Sublist3r from your distribution packages or with pipx install sublist3r.",
-      "name": "Sublist3r"
+      "name": "Sublist3r",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "sublist3r"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "sublist3r"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "sublist3r"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "sublist3r"
+        }
+      }
     }
   ],
   "id": "recon/sublist3r",

@@ -7,7 +7,25 @@
     {
       "command": "gau",
       "install_hint": "Install gau with go install github.com/lc/gau/v2/cmd/gau@latest.",
-      "name": "gau"
+      "name": "gau",
+      "install": {
+        "linux": {
+          "source": "go",
+          "module": "github.com/lc/gau/v2/cmd/gau@latest"
+        },
+        "macos": {
+          "source": "go",
+          "module": "github.com/lc/gau/v2/cmd/gau@latest"
+        },
+        "termux": {
+          "source": "go",
+          "module": "github.com/lc/gau/v2/cmd/gau@latest"
+        },
+        "wsl": {
+          "source": "go",
+          "module": "github.com/lc/gau/v2/cmd/gau@latest"
+        }
+      }
     }
   ],
   "id": "bug-bounty/gau",

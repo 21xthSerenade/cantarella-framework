@@ -7,7 +7,25 @@
     {
       "command": "foremost",
       "install_hint": "Install Foremost from your distribution packages.",
-      "name": "Foremost"
+      "name": "Foremost",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "foremost"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "foremost"
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "foremost"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "foremost"
+        }
+      }
     }
   ],
   "id": "forensics/foremost",

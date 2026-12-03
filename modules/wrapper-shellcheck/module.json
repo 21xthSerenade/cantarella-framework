@@ -7,7 +7,25 @@
     {
       "command": "shellcheck",
       "install_hint": "Install ShellCheck from your distribution packages.",
-      "name": "ShellCheck"
+      "name": "ShellCheck",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "shellcheck"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "shellcheck"
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "shellcheck"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "shellcheck"
+        }
+      }
     }
   ],
   "id": "code-audit/shellcheck",

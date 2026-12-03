@@ -7,7 +7,25 @@
     {
       "command": "ssh-audit",
       "install_hint": "Install ssh-audit from your distribution packages or with pipx install ssh-audit.",
-      "name": "ssh-audit"
+      "name": "ssh-audit",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "ssh-audit"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "ssh-audit"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "ssh-audit"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "ssh-audit"
+        }
+      }
     }
   ],
   "id": "network/ssh-audit",

@@ -7,7 +7,25 @@
     {
       "command": "wpscan",
       "install_hint": "Install WPScan from your distribution packages or with gem install wpscan.",
-      "name": "WPScan"
+      "name": "WPScan",
+      "install": {
+        "linux": {
+          "source": "gem",
+          "package": "wpscan"
+        },
+        "macos": {
+          "source": "gem",
+          "package": "wpscan"
+        },
+        "termux": {
+          "source": "gem",
+          "package": "wpscan"
+        },
+        "wsl": {
+          "source": "gem",
+          "package": "wpscan"
+        }
+      }
     }
   ],
   "id": "web/wpscan",

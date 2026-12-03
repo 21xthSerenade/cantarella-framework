@@ -7,7 +7,25 @@
     {
       "command": "flawfinder",
       "install_hint": "Install Flawfinder from your distribution packages or with pipx install flawfinder.",
-      "name": "Flawfinder"
+      "name": "Flawfinder",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "flawfinder"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "flawfinder"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "flawfinder"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "flawfinder"
+        }
+      }
     }
   ],
   "id": "code-audit/flawfinder",

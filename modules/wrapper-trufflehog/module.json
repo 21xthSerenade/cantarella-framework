@@ -7,7 +7,47 @@
     {
       "command": "trufflehog",
       "install_hint": "Install TruffleHog from your distribution packages or the TruffleHog releases.",
-      "name": "TruffleHog"
+      "name": "TruffleHog",
+      "install": {
+        "linux": {
+          "source": "github",
+          "repo": "trufflesecurity/trufflehog",
+          "asset": "trufflehog_{version}_linux_{arch}.tar.gz",
+          "arch_map": {
+            "x64": "amd64",
+            "arm64": "arm64"
+          },
+          "checksum": "trufflehog_{version}_checksums.txt"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "trufflehog",
+          "fallback": {
+            "source": "github",
+            "repo": "trufflesecurity/trufflehog",
+            "asset": "trufflehog_{version}_darwin_{arch}.tar.gz",
+            "arch_map": {
+              "x64": "amd64",
+              "arm64": "arm64"
+            },
+            "checksum": "trufflehog_{version}_checksums.txt"
+          }
+        },
+        "termux": {
+          "source": "go",
+          "module": "github.com/trufflesecurity/trufflehog/v3@latest"
+        },
+        "wsl": {
+          "source": "github",
+          "repo": "trufflesecurity/trufflehog",
+          "asset": "trufflehog_{version}_linux_{arch}.tar.gz",
+          "arch_map": {
+            "x64": "amd64",
+            "arm64": "arm64"
+          },
+          "checksum": "trufflehog_{version}_checksums.txt"
+        }
+      }
     }
   ],
   "id": "devsecops/trufflehog",

@@ -7,7 +7,37 @@
     {
       "command": "msfconsole",
       "install_hint": "Install Metasploit Framework from your distribution packages or the Rapid7 installer.",
-      "name": "Metasploit Framework"
+      "name": "Metasploit Framework",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "metasploit-framework",
+          "fallback": {
+            "source": "manual",
+            "note": "Use the Rapid7 installer for Linux.",
+            "url": "https://www.rapid7.com/products/metasploit/download"
+          }
+        },
+        "macos": {
+          "source": "manual",
+          "note": "Use the Rapid7 installer for macOS.",
+          "url": "https://www.rapid7.com/products/metasploit/download"
+        },
+        "termux": {
+          "available": false,
+          "reason": "Metasploit does not run on Termux"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "metasploit-framework",
+          "fallback": {
+            "source": "manual",
+            "note": "Use the Rapid7 installer for Linux.",
+            "url": "https://www.rapid7.com/products/metasploit/download"
+          }
+        },
+        "warning": "Large install, hundreds of MB. Needs Ruby and PostgreSQL."
+      }
     }
   ],
   "id": "exploitation/metasploit",

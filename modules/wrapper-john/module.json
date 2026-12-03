@@ -7,7 +7,25 @@
     {
       "command": "john",
       "install_hint": "Install John the Ripper from your distribution packages.",
-      "name": "John the Ripper"
+      "name": "John the Ripper",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "john"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "john"
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "john"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "john"
+        }
+      }
     }
   ],
   "id": "password/john",

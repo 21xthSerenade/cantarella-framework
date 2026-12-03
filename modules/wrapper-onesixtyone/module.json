@@ -7,7 +7,25 @@
     {
       "command": "onesixtyone",
       "install_hint": "Install onesixtyone from your distribution packages.",
-      "name": "onesixtyone"
+      "name": "onesixtyone",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "onesixtyone"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "onesixtyone"
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "onesixtyone"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "onesixtyone"
+        }
+      }
     }
   ],
   "id": "network/onesixtyone",

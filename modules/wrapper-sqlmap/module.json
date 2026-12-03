@@ -15,7 +15,25 @@
     {
       "name": "sqlmap",
       "command": "sqlmap",
-      "install_hint": "Install sqlmap from your distribution packages."
+      "install_hint": "Install sqlmap from your distribution packages.",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "sqlmap"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "sqlmap"
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "sqlmap"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "sqlmap"
+        }
+      }
     }
   ]
 }

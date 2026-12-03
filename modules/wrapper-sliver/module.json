@@ -7,7 +7,29 @@
     {
       "command": "sliver-server",
       "install_hint": "Install Sliver from your distribution packages or the Sliver releases.",
-      "name": "Sliver"
+      "name": "Sliver",
+      "install": {
+        "linux": {
+          "source": "github",
+          "repo": "BishopFox/sliver",
+          "asset": "sliver-server_linux"
+        },
+        "macos": {
+          "source": "github",
+          "repo": "BishopFox/sliver",
+          "asset": "sliver-server_macos"
+        },
+        "termux": {
+          "available": false,
+          "reason": "Only amd64 builds are published"
+        },
+        "wsl": {
+          "source": "github",
+          "repo": "BishopFox/sliver",
+          "asset": "sliver-server_linux"
+        },
+        "warning": "Runs as a C2 server. Install the client separately to use it."
+      }
     }
   ],
   "id": "exploitation/sliver",

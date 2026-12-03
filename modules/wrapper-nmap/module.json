@@ -22,7 +22,25 @@
     {
       "name": "Nmap",
       "command": "nmap",
-      "install_hint": "Install Nmap with your system package manager."
+      "install_hint": "Install Nmap with your system package manager.",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "nmap"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "nmap"
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "nmap"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "nmap"
+        }
+      }
     }
   ]
 }

@@ -7,7 +7,37 @@
     {
       "command": "httpx",
       "install_hint": "Install httpx from your distribution packages or with Go.",
-      "name": "httpx"
+      "name": "httpx",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "httpx",
+          "fallback": {
+            "source": "go",
+            "module": "github.com/projectdiscovery/httpx/cmd/httpx@latest"
+          }
+        },
+        "macos": {
+          "source": "brew",
+          "package": "httpx",
+          "fallback": {
+            "source": "go",
+            "module": "github.com/projectdiscovery/httpx/cmd/httpx@latest"
+          }
+        },
+        "termux": {
+          "source": "go",
+          "module": "github.com/projectdiscovery/httpx/cmd/httpx@latest"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "httpx",
+          "fallback": {
+            "source": "go",
+            "module": "github.com/projectdiscovery/httpx/cmd/httpx@latest"
+          }
+        }
+      }
     }
   ],
   "id": "recon/httpx",

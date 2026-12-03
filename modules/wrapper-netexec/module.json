@@ -7,7 +7,25 @@
     {
       "command": "nxc",
       "install_hint": "Install NetExec from your distribution packages or with pipx install netexec.",
-      "name": "NetExec"
+      "name": "NetExec",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "netexec"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "netexec"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "netexec"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "netexec"
+        }
+      }
     }
   ],
   "id": "internal/netexec",

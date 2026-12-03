@@ -7,7 +7,44 @@
     {
       "command": "jadx",
       "install_hint": "Install jadx from your distribution packages or from the JADX releases.",
-      "name": "JADX"
+      "name": "JADX",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "jadx",
+          "fallback": {
+            "source": "github",
+            "repo": "skylot/jadx",
+            "asset": "jadx-{version}.zip",
+            "bin_path": "jadx-{version}/bin/jadx"
+          }
+        },
+        "macos": {
+          "source": "brew",
+          "package": "jadx",
+          "fallback": {
+            "source": "github",
+            "repo": "skylot/jadx",
+            "asset": "jadx-{version}.zip",
+            "bin_path": "jadx-{version}/bin/jadx"
+          }
+        },
+        "termux": {
+          "source": "manual",
+          "note": "Download the jadx zip from the JADX releases and run bin/jadx.",
+          "url": "https://github.com/skylot/jadx/releases"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "jadx",
+          "fallback": {
+            "source": "github",
+            "repo": "skylot/jadx",
+            "asset": "jadx-{version}.zip",
+            "bin_path": "jadx-{version}/bin/jadx"
+          }
+        }
+      }
     }
   ],
   "id": "mobile/jadx",

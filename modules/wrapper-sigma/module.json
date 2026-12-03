@@ -7,7 +7,25 @@
     {
       "command": "sigma",
       "install_hint": "Install Sigma from your distribution packages or with pipx install pysigma.",
-      "name": "Sigma"
+      "name": "Sigma",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "pysigma"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "pysigma"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "pysigma"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "pysigma"
+        }
+      }
     }
   ],
   "id": "incident-response/sigma",

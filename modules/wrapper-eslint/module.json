@@ -7,7 +7,25 @@
     {
       "command": "eslint",
       "install_hint": "Install ESLint from your distribution packages or with npm install -g eslint.",
-      "name": "ESLint"
+      "name": "ESLint",
+      "install": {
+        "linux": {
+          "source": "npm",
+          "package": "eslint"
+        },
+        "macos": {
+          "source": "npm",
+          "package": "eslint"
+        },
+        "termux": {
+          "source": "npm",
+          "package": "eslint"
+        },
+        "wsl": {
+          "source": "npm",
+          "package": "eslint"
+        }
+      }
     }
   ],
   "id": "code-audit/eslint",

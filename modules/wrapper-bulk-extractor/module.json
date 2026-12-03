@@ -7,7 +7,25 @@
     {
       "command": "bulk_extractor",
       "install_hint": "Install bulk_extractor from your distribution packages.",
-      "name": "bulk_extractor"
+      "name": "bulk_extractor",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "bulk-extractor"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "bulk-extractor"
+        },
+        "termux": {
+          "available": false,
+          "reason": "Not packaged for Termux"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "bulk-extractor"
+        }
+      }
     }
   ],
   "id": "forensics/bulk-extractor",

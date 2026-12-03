@@ -24,7 +24,7 @@ Cantarella is a workbench for security testing. Pick a module, pick a target, ru
 ## What it is not
 
 - It is **not** a scanner you point at the internet. Cantarella has no targets of its own. You choose the target, and you are responsible for only testing systems you own or are authorized to test.
-- It is **not** a replacement for the tools it wraps. Wrappers run the real tools (Nmap, Nuclei, Subfinder, and the rest) and normalize their output. The tools themselves are installed and updated by you, never by Cantarella.
+- It is **not** a replacement for the tools it wraps. Wrappers run the real tools (Nmap, Nuclei, Subfinder, and the rest) and normalize their output. The tools themselves are installed with `canta install` when you ask for them, never silently by the framework.
 - It is **not** a cloud service. Everything runs locally on your machine. The GUI binds to `127.0.0.1` only and has no login, so never expose it publicly.
 
 ## Features
@@ -106,6 +106,8 @@ The prompt at the bottom of the console is a real command line. Type a command a
 | `doctor` | Check the local setup and external tools |
 | `modules list` | List installed modules |
 | `run <module> <target>` | Run a module on a target |
+| `install` | Open the tool install picker |
+| `update tools` | Update tools installed by `canta install` |
 | `update core` | Update Cantarella itself from npm |
 | `gui` | Open the GUI info screen |
 | `settings` | Show workspace, cache, and version info |
@@ -126,7 +128,22 @@ The GUI server starts only when you open it. Before that, the status reads `stop
 
 ### Doctor
 
-`canta doctor` checks the local setup: the Node.js version, the workspace and cache directories, and every external tool declared by the wrapper modules (127 tools). It reports how many are ready and which are missing. Missing tools are normal: external tools are installed by you through your system package manager (for example `apt install nmap` on Debian, Ubuntu, Kali, or Parrot), never by Cantarella. The console also runs doctor automatically in the background on startup and refreshes the header when the result lands.
+`canta doctor` checks the local setup: the Node.js version, the workspace and cache directories, and every external tool declared by the wrapper modules (127 tools). It reports how many are ready and which are missing. The console also runs doctor automatically in the background on startup and refreshes the header when the result lands.
+
+### Installing external tools
+
+`canta install` installs the external tools the wrapper modules need, from the **Install tools** menu item or the command line. Every tool shows its exact install source before anything runs (for example `nuclei <- Go`, `nmap <- brew`), and every command is shown and confirmed first. Nothing is installed silently, and privileged steps are never run without explicit confirmation.
+
+```bash
+canta install                  # open the interactive picker
+canta install nuclei httpx     # install tools by command name
+canta install --category recon # install the tools of one category
+canta install --all            # install all missing tools (can be large)
+canta update tools             # update tools installed by canta
+canta update tools --all       # update every detected tool that has a recipe
+```
+
+Installs work on Linux, macOS, and Termux. On Windows, Cantarella installs inside WSL only: if WSL is missing it guides you to install WSL with Kali or Ubuntu first. Tools that need real hardware (wifi tools), a GPU, a commercial license, or an API key say so in the picker before you install them. Tools installed by `canta` are recorded in the workspace, so `canta update tools` knows what to update, and GitHub release binaries are verified against their published checksums where the project publishes them.
 
 ## The web GUI
 

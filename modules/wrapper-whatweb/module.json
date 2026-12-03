@@ -15,7 +15,25 @@
     {
       "name": "WhatWeb",
       "command": "whatweb",
-      "install_hint": "Install whatweb from your distribution packages."
+      "install_hint": "Install whatweb from your distribution packages.",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "whatweb"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "whatweb"
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "whatweb"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "whatweb"
+        }
+      }
     }
   ]
 }

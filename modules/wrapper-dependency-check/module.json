@@ -7,7 +7,30 @@
     {
       "command": "dependency-check",
       "install_hint": "Install OWASP Dependency-Check from your distribution packages or the OWASP releases.",
-      "name": "OWASP Dependency-Check"
+      "name": "OWASP Dependency-Check",
+      "install": {
+        "linux": {
+          "source": "github",
+          "repo": "jeremylong/DependencyCheck",
+          "asset": "dependency-check-{version}-release.zip",
+          "bin_path": "dependency-check/bin/dependency-check"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "dependency-check"
+        },
+        "termux": {
+          "source": "manual",
+          "note": "Download the release zip from OWASP and run dependency-check/bin/dependency-check.",
+          "url": "https://github.com/jeremylong/DependencyCheck/releases"
+        },
+        "wsl": {
+          "source": "github",
+          "repo": "jeremylong/DependencyCheck",
+          "asset": "dependency-check-{version}-release.zip",
+          "bin_path": "dependency-check/bin/dependency-check"
+        }
+      }
     }
   ],
   "id": "vuln-management/dependency-check",

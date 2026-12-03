@@ -7,7 +7,28 @@
     {
       "command": "chainsaw",
       "install_hint": "Install Chainsaw from your distribution packages or the Chainsaw releases.",
-      "name": "Chainsaw"
+      "name": "Chainsaw",
+      "install": {
+        "linux": {
+          "source": "github",
+          "repo": "WithSecureLabs/chainsaw",
+          "asset": "chainsaw_{version}_{arch}-unknown-linux-musl.tar.gz"
+        },
+        "macos": {
+          "source": "github",
+          "repo": "WithSecureLabs/chainsaw",
+          "asset": "chainsaw_{version}_{arch}-apple-darwin.tar.gz"
+        },
+        "termux": {
+          "available": false,
+          "reason": "Not packaged for Termux; use a Linux system"
+        },
+        "wsl": {
+          "source": "github",
+          "repo": "WithSecureLabs/chainsaw",
+          "asset": "chainsaw_{version}_{arch}-unknown-linux-musl.tar.gz"
+        }
+      }
     }
   ],
   "id": "incident-response/chainsaw",

@@ -7,7 +7,25 @@
     {
       "command": "vol",
       "install_hint": "Install Volatility 3 from your distribution packages or with pipx install volatility3.",
-      "name": "Volatility 3"
+      "name": "Volatility 3",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "volatility3"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "volatility3"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "volatility3"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "volatility3"
+        }
+      }
     }
   ],
   "id": "incident-response/volatility",

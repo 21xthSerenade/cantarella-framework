@@ -7,7 +7,26 @@
     {
       "command": "masscan",
       "install_hint": "Install Masscan from your distribution packages.",
-      "name": "Masscan"
+      "name": "Masscan",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "masscan"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "masscan"
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "masscan"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "masscan"
+        },
+        "warning": "Needs raw socket access. Run as root."
+      }
     }
   ],
   "id": "network/masscan",

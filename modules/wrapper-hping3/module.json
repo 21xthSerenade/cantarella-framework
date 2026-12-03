@@ -7,7 +7,25 @@
     {
       "command": "hping3",
       "install_hint": "Install hping3 from your distribution packages.",
-      "name": "hping3"
+      "name": "hping3",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "hping3"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "hping3"
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "hping3"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "hping3"
+        }
+      }
     }
   ],
   "id": "network/hping3",

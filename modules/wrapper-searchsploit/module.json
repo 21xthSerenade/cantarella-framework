@@ -7,7 +7,25 @@
     {
       "command": "searchsploit",
       "install_hint": "Install searchsploit from your distribution packages (exploitdb).",
-      "name": "searchsploit"
+      "name": "searchsploit",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "exploitdb"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "exploitdb"
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "exploitdb"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "exploitdb"
+        }
+      }
     }
   ],
   "id": "exploitation/searchsploit",

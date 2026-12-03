@@ -7,7 +7,25 @@
     {
       "command": "GetNPUsers.py",
       "install_hint": "Install Impacket from your distribution packages or with pipx install impacket.",
-      "name": "Impacket GetNPUsers"
+      "name": "Impacket GetNPUsers",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "impacket"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "impacket"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "impacket"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "impacket"
+        }
+      }
     }
   ],
   "id": "internal/impacket",

@@ -7,7 +7,25 @@
     {
       "command": "assetfinder",
       "install_hint": "Install Assetfinder with go install github.com/tomnomnom/assetfinder@latest.",
-      "name": "Assetfinder"
+      "name": "Assetfinder",
+      "install": {
+        "linux": {
+          "source": "go",
+          "module": "github.com/tomnomnom/assetfinder@latest"
+        },
+        "macos": {
+          "source": "go",
+          "module": "github.com/tomnomnom/assetfinder@latest"
+        },
+        "termux": {
+          "source": "go",
+          "module": "github.com/tomnomnom/assetfinder@latest"
+        },
+        "wsl": {
+          "source": "go",
+          "module": "github.com/tomnomnom/assetfinder@latest"
+        }
+      }
     }
   ],
   "id": "recon/assetfinder",

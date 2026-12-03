@@ -7,7 +7,26 @@
     {
       "command": "lynis",
       "install_hint": "Install lynis from your distribution packages.",
-      "name": "Lynis"
+      "name": "Lynis",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "lynis"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "lynis"
+        },
+        "termux": {
+          "source": "manual",
+          "note": "Download the lynis tarball from cisofy.com or the GitHub releases.",
+          "url": "https://github.com/CISOfy/lynis/releases"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "lynis"
+        }
+      }
     }
   ],
   "id": "blue-team/lynis",

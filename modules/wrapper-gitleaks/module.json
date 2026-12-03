@@ -7,7 +7,55 @@
     {
       "command": "gitleaks",
       "install_hint": "Install Gitleaks from your distribution packages or the Gitleaks releases.",
-      "name": "Gitleaks"
+      "name": "Gitleaks",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "gitleaks",
+          "fallback": {
+            "source": "github",
+            "repo": "gitleaks/gitleaks",
+            "asset": "gitleaks_{version}_linux_{arch}.tar.gz",
+            "arch_map": {
+              "x64": "x64",
+              "arm64": "arm64"
+            },
+            "checksum": "gitleaks_{version}_checksums.txt"
+          }
+        },
+        "macos": {
+          "source": "brew",
+          "package": "gitleaks",
+          "fallback": {
+            "source": "github",
+            "repo": "gitleaks/gitleaks",
+            "asset": "gitleaks_{version}_darwin_{arch}.tar.gz",
+            "arch_map": {
+              "x64": "x64",
+              "arm64": "arm64"
+            },
+            "checksum": "gitleaks_{version}_checksums.txt"
+          }
+        },
+        "termux": {
+          "source": "go",
+          "module": "github.com/gitleaks/gitleaks/v8@latest"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "gitleaks",
+          "fallback": {
+            "source": "github",
+            "repo": "gitleaks/gitleaks",
+            "asset": "gitleaks_{version}_linux_{arch}.tar.gz",
+            "arch_map": {
+              "x64": "x64",
+              "arm64": "arm64"
+            },
+            "checksum": "gitleaks_{version}_checksums.txt"
+          }
+        }
+      }
     }
   ],
   "id": "devsecops/gitleaks",

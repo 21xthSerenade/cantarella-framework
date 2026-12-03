@@ -7,7 +7,25 @@
     {
       "command": "yara",
       "install_hint": "Install YARA from your distribution packages.",
-      "name": "YARA"
+      "name": "YARA",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "yara"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "yara"
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "yara"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "yara"
+        }
+      }
     }
   ],
   "id": "forensics/yara",

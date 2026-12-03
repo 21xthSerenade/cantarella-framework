@@ -7,7 +7,26 @@
     {
       "command": "chkrootkit",
       "install_hint": "Install chkrootkit from your distribution packages.",
-      "name": "chkrootkit"
+      "name": "chkrootkit",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "chkrootkit"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "chkrootkit"
+        },
+        "termux": {
+          "available": false,
+          "reason": "Scans the running system; not meaningful in Termux"
+        },
+        "wsl": {
+          "available": false,
+          "reason": "Scans the running system; not meaningful in WSL"
+        },
+        "warning": "Scans the running system. Not meaningful in WSL or Termux."
+      }
     }
   ],
   "id": "incident-response/chkrootkit",

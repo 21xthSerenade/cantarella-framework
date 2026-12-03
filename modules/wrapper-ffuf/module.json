@@ -22,7 +22,37 @@
     {
       "name": "ffuf",
       "command": "ffuf",
-      "install_hint": "Install ffuf from your distribution packages."
+      "install_hint": "Install ffuf from your distribution packages.",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "ffuf",
+          "fallback": {
+            "source": "go",
+            "module": "github.com/ffuf/ffuf/v2@latest"
+          }
+        },
+        "macos": {
+          "source": "brew",
+          "package": "ffuf",
+          "fallback": {
+            "source": "go",
+            "module": "github.com/ffuf/ffuf/v2@latest"
+          }
+        },
+        "termux": {
+          "source": "go",
+          "module": "github.com/ffuf/ffuf/v2@latest"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "ffuf",
+          "fallback": {
+            "source": "go",
+            "module": "github.com/ffuf/ffuf/v2@latest"
+          }
+        }
+      }
     }
   ]
 }

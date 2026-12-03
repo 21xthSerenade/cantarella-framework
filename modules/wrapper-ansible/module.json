@@ -7,7 +7,25 @@
     {
       "command": "ansible-playbook",
       "install_hint": "Install Ansible from your distribution packages or with pipx install ansible-core.",
-      "name": "Ansible"
+      "name": "Ansible",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "ansible-core"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "ansible-core"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "ansible-core"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "ansible-core"
+        }
+      }
     }
   ],
   "id": "automation/ansible",

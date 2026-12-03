@@ -7,7 +7,25 @@
     {
       "command": "mobsfscan",
       "install_hint": "Install MobSFScan from your distribution packages or with pipx install mobsfscan.",
-      "name": "MobSFScan"
+      "name": "MobSFScan",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "mobsfscan"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "mobsfscan"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "mobsfscan"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "mobsfscan"
+        }
+      }
     }
   ],
   "id": "mobile/mobsfscan",

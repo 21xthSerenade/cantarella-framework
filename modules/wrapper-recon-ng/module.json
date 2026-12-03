@@ -7,7 +7,25 @@
     {
       "command": "recon-ng",
       "install_hint": "Install Recon-ng from your distribution packages or with pipx install recon-ng.",
-      "name": "Recon-ng"
+      "name": "Recon-ng",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "recon-ng"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "recon-ng"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "recon-ng"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "recon-ng"
+        }
+      }
     }
   ],
   "id": "osint/recon-ng",

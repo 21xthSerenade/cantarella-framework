@@ -147,8 +147,9 @@ export function renderMainHeader(options: {
 }
 
 // The main menu lists every category in the framework, in the order
-// they are defined in the core, then Help, Update, Settings, GUI, Exit.
-// The menu is scrollable, so all 22 categories fit any terminal height.
+// they are defined in the core, then Help, Update, Settings, GUI,
+// Install tools, Exit. The menu is scrollable, so all 22 categories
+// fit any terminal height.
 export function buildMainMenuItems(
   categories: { id: string; name: string; risk?: "high" }[],
 ): MenuItem[] {
@@ -162,6 +163,7 @@ export function buildMainMenuItems(
     { label: "Update" },
     { label: "Settings" },
     { label: "GUI" },
+    { label: "Install tools" },
     { label: "Exit" },
   ];
 }
@@ -198,7 +200,10 @@ export function helpScreen(version: string): string {
     "  canta modules list             List installed modules",
     "  canta run <module> <target>    Run a module",
     "  canta doctor                   Check the local setup",
-    "  canta update core              Update Cantarella from npm",
+    "  canta install [tool...]      Install external tools",
+    "  canta install --all          Install all missing tools",
+    "  canta update tools           Update tools installed by canta",
+    "  canta update core            Update Cantarella from npm",
     "  canta gui                      Open the local web GUI",
     "  canta help                     Show the full command help",
   ].join("\n");

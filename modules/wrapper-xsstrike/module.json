@@ -7,7 +7,25 @@
     {
       "command": "xsstrike",
       "install_hint": "Install XSStrike from your distribution packages or with pipx install xsstrike.",
-      "name": "XSStrike"
+      "name": "XSStrike",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "xsstrike"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "xsstrike"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "xsstrike"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "xsstrike"
+        }
+      }
     }
   ],
   "id": "web/xsstrike",

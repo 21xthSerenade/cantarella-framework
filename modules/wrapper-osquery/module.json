@@ -7,7 +7,27 @@
     {
       "command": "osqueryi",
       "install_hint": "Install osquery from your distribution packages or the osquery releases.",
-      "name": "osquery"
+      "name": "osquery",
+      "install": {
+        "linux": {
+          "source": "manual",
+          "note": "Add the osquery package repository for your distribution, then install osquery.",
+          "url": "https://osquery.io/downloads"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "osquery"
+        },
+        "termux": {
+          "available": false,
+          "reason": "Not packaged for Termux"
+        },
+        "wsl": {
+          "source": "manual",
+          "note": "Add the osquery package repository for your distribution, then install osquery.",
+          "url": "https://osquery.io/downloads"
+        }
+      }
     }
   ],
   "id": "blue-team/osquery",

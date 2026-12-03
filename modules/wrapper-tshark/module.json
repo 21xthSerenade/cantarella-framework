@@ -7,7 +7,25 @@
     {
       "command": "tshark",
       "install_hint": "Install tshark from your distribution packages (wireshark-cli or tshark).",
-      "name": "tshark"
+      "name": "tshark",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "tshark"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "wireshark"
+        },
+        "termux": {
+          "source": "manual",
+          "note": "Install Wireshark from the Termux packages, or use a Linux system."
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "tshark"
+        }
+      }
     }
   ],
   "id": "network/tshark",

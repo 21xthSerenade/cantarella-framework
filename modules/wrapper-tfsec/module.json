@@ -7,7 +7,49 @@
     {
       "command": "tfsec",
       "install_hint": "Install tfsec from your distribution packages or the tfsec releases.",
-      "name": "tfsec"
+      "name": "tfsec",
+      "install": {
+        "linux": {
+          "source": "github",
+          "repo": "aquasecurity/tfsec",
+          "asset": "tfsec-linux-{arch}",
+          "arch_map": {
+            "x64": "amd64",
+            "arm64": "arm64"
+          },
+          "checksum": "tfsec_{version}_checksums.txt"
+        },
+        "macos": {
+          "source": "github",
+          "repo": "aquasecurity/tfsec",
+          "asset": "tfsec-darwin-{arch}",
+          "arch_map": {
+            "x64": "amd64",
+            "arm64": "arm64"
+          },
+          "checksum": "tfsec_{version}_checksums.txt"
+        },
+        "termux": {
+          "source": "github",
+          "repo": "aquasecurity/tfsec",
+          "asset": "tfsec-linux-{arch}",
+          "arch_map": {
+            "x64": "amd64",
+            "arm64": "arm64"
+          },
+          "checksum": "tfsec_{version}_checksums.txt"
+        },
+        "wsl": {
+          "source": "github",
+          "repo": "aquasecurity/tfsec",
+          "asset": "tfsec-linux-{arch}",
+          "arch_map": {
+            "x64": "amd64",
+            "arm64": "arm64"
+          },
+          "checksum": "tfsec_{version}_checksums.txt"
+        }
+      }
     }
   ],
   "id": "devsecops/tfsec",

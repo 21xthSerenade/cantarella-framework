@@ -187,6 +187,8 @@ export const PROMPT_COMMANDS = [
   "run",
   "update",
   "gui",
+  "install",
+  "pkg",
   "settings",
   "exit",
   "quit",
@@ -204,6 +206,7 @@ export const PALETTE_COMMANDS: PaletteEntry[] = [
   { kind: "command", label: "update", detail: "Check for framework updates", id: "update" },
   { kind: "command", label: "settings", detail: "Show workspace and cache info", id: "settings" },
   { kind: "command", label: "gui", detail: "Open the local web GUI", id: "gui" },
+  { kind: "command", label: "install", detail: "Install external tools", id: "install" },
   { kind: "command", label: "modules list", detail: "List installed modules", id: "modules list" },
   { kind: "command", label: "exit", detail: "Exit the console", id: "exit" },
 ];

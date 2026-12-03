@@ -7,7 +7,25 @@
     {
       "command": "arjun",
       "install_hint": "Install Arjun from your distribution packages or with pipx install arjun.",
-      "name": "Arjun"
+      "name": "Arjun",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "arjun"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "arjun"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "arjun"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "arjun"
+        }
+      }
     }
   ],
   "id": "web/arjun",

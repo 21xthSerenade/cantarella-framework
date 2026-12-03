@@ -7,7 +7,25 @@
     {
       "command": "detect-secrets",
       "install_hint": "Install detect-secrets from your distribution packages or with pipx install detect-secrets.",
-      "name": "detect-secrets"
+      "name": "detect-secrets",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "detect-secrets"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "detect-secrets"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "detect-secrets"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "detect-secrets"
+        }
+      }
     }
   ],
   "id": "devsecops/detect-secrets",

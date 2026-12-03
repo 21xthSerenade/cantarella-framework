@@ -7,7 +7,26 @@
     {
       "command": "arp-scan",
       "install_hint": "Install arp-scan from your distribution packages.",
-      "name": "arp-scan"
+      "name": "arp-scan",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "arp-scan"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "arp-scan"
+        },
+        "termux": {
+          "available": false,
+          "reason": "Needs raw socket access to the local network"
+        },
+        "wsl": {
+          "available": false,
+          "reason": "Needs direct network interface access"
+        },
+        "warning": "Needs raw socket access to the local network. Limited inside WSL and virtual machines."
+      }
     }
   ],
   "id": "network/arp-scan",

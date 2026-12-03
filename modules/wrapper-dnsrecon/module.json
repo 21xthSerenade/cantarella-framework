@@ -7,7 +7,25 @@
     {
       "command": "dnsrecon",
       "install_hint": "Install dnsrecon from your distribution packages or with pipx install dnsrecon.",
-      "name": "dnsrecon"
+      "name": "dnsrecon",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "dnsrecon"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "dnsrecon"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "dnsrecon"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "dnsrecon"
+        }
+      }
     }
   ],
   "id": "recon/dnsrecon",

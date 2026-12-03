@@ -7,7 +7,27 @@
     {
       "command": "cupp",
       "install_hint": "Install CUPP from your distribution packages or the CUPP repository.",
-      "name": "CUPP"
+      "name": "CUPP",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "cupp"
+        },
+        "macos": {
+          "source": "manual",
+          "note": "Clone the CUPP repository and run cupp.py with Python 3.",
+          "url": "https://github.com/Mebus/cupp"
+        },
+        "termux": {
+          "source": "manual",
+          "note": "Clone the CUPP repository and run cupp.py with Python 3.",
+          "url": "https://github.com/Mebus/cupp"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "cupp"
+        }
+      }
     }
   ],
   "id": "password/cupp",

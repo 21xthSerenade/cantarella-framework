@@ -7,7 +7,49 @@
     {
       "command": "trivy",
       "install_hint": "Install Trivy from your distribution packages or from the aquasecurity releases.",
-      "name": "Trivy"
+      "name": "Trivy",
+      "install": {
+        "linux": {
+          "source": "github",
+          "repo": "aquasecurity/trivy",
+          "asset": "trivy_{version}_Linux-{arch}.tar.gz",
+          "arch_map": {
+            "x64": "64bit",
+            "arm64": "ARM64"
+          },
+          "checksum": "trivy_{version}_checksums.txt"
+        },
+        "macos": {
+          "source": "github",
+          "repo": "aquasecurity/trivy",
+          "asset": "trivy_{version}_macOS-{arch}.tar.gz",
+          "arch_map": {
+            "x64": "64bit",
+            "arm64": "ARM64"
+          },
+          "checksum": "trivy_{version}_checksums.txt"
+        },
+        "termux": {
+          "source": "github",
+          "repo": "aquasecurity/trivy",
+          "asset": "trivy_{version}_Linux-{arch}.tar.gz",
+          "arch_map": {
+            "x64": "64bit",
+            "arm64": "ARM64"
+          },
+          "checksum": "trivy_{version}_checksums.txt"
+        },
+        "wsl": {
+          "source": "github",
+          "repo": "aquasecurity/trivy",
+          "asset": "trivy_{version}_Linux-{arch}.tar.gz",
+          "arch_map": {
+            "x64": "64bit",
+            "arm64": "ARM64"
+          },
+          "checksum": "trivy_{version}_checksums.txt"
+        }
+      }
     }
   ],
   "id": "devsecops/trivy",

@@ -7,7 +7,27 @@
     {
       "command": "enum4linux",
       "install_hint": "Install enum4linux from your distribution packages.",
-      "name": "enum4linux"
+      "name": "enum4linux",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "enum4linux"
+        },
+        "macos": {
+          "source": "manual",
+          "note": "Clone the enum4linux repository and run enum4linux.pl.",
+          "url": "https://github.com/CiscoCXSecurity/enum4linux"
+        },
+        "termux": {
+          "source": "manual",
+          "note": "Clone the enum4linux repository and run enum4linux.pl.",
+          "url": "https://github.com/CiscoCXSecurity/enum4linux"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "enum4linux"
+        }
+      }
     }
   ],
   "id": "internal/enum4linux",

@@ -7,7 +7,25 @@
     {
       "command": "holehe",
       "install_hint": "Install Holehe from your distribution packages or with pipx install holehe.",
-      "name": "Holehe"
+      "name": "Holehe",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "holehe"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "holehe"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "holehe"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "holehe"
+        }
+      }
     }
   ],
   "id": "osint/holehe",

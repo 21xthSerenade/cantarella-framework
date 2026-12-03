@@ -7,7 +7,26 @@
     {
       "command": "oscap",
       "install_hint": "Install OpenSCAP from your distribution packages (openscap-scanner).",
-      "name": "OpenSCAP"
+      "name": "OpenSCAP",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "openscap-scanner"
+        },
+        "macos": {
+          "available": false,
+          "reason": "Linux only"
+        },
+        "termux": {
+          "available": false,
+          "reason": "Linux only"
+        },
+        "wsl": {
+          "available": false,
+          "reason": "Linux only"
+        },
+        "warning": "Linux only. Scans the running Linux system."
+      }
     }
   ],
   "id": "blue-team/openscap",

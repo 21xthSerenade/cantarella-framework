@@ -7,7 +7,25 @@
     {
       "command": "kr",
       "install_hint": "Install Kiterunner from your distribution packages or the Kiterunner releases.",
-      "name": "Kiterunner"
+      "name": "Kiterunner",
+      "install": {
+        "linux": {
+          "source": "go",
+          "module": "github.com/assetnote/kiterunner@latest"
+        },
+        "macos": {
+          "source": "go",
+          "module": "github.com/assetnote/kiterunner@latest"
+        },
+        "termux": {
+          "source": "go",
+          "module": "github.com/assetnote/kiterunner@latest"
+        },
+        "wsl": {
+          "source": "go",
+          "module": "github.com/assetnote/kiterunner@latest"
+        }
+      }
     }
   ],
   "id": "api/kiterunner",

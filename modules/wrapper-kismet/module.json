@@ -7,7 +7,26 @@
     {
       "command": "kismetdb",
       "install_hint": "Install kismetdb from your distribution packages (kismet).",
-      "name": "kismetdb"
+      "name": "kismetdb",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "kismet"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "kismet"
+        },
+        "termux": {
+          "available": false,
+          "reason": "Needs real wifi hardware"
+        },
+        "wsl": {
+          "available": false,
+          "reason": "Needs real wifi hardware"
+        },
+        "warning": "Needs real wifi hardware and monitor mode. Does not work in WSL, in a virtual machine, or in Termux."
+      }
     }
   ],
   "id": "wireless/kismet",

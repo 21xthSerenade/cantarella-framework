@@ -7,7 +7,25 @@
     {
       "command": "hydra",
       "install_hint": "Install Hydra from your distribution packages.",
-      "name": "Hydra"
+      "name": "Hydra",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "hydra"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "hydra"
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "hydra"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "hydra"
+        }
+      }
     }
   ],
   "id": "password/hydra",

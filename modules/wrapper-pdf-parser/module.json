@@ -7,7 +7,29 @@
     {
       "command": "pdf-parser.py",
       "install_hint": "Install pdf-parser from your distribution packages or the Didier Stevens tools.",
-      "name": "pdf-parser"
+      "name": "pdf-parser",
+      "install": {
+        "linux": {
+          "source": "manual",
+          "note": "Download pdf-parser.py from the Didier Stevens tools page and place it on PATH.",
+          "url": "https://didierstevens.com/files/software/pdf-parser_V0_7_9.zip"
+        },
+        "macos": {
+          "source": "manual",
+          "note": "Download pdf-parser.py from the Didier Stevens tools page and place it on PATH.",
+          "url": "https://didierstevens.com/files/software/pdf-parser_V0_7_9.zip"
+        },
+        "termux": {
+          "source": "manual",
+          "note": "Download pdf-parser.py from the Didier Stevens tools page and place it on PATH.",
+          "url": "https://didierstevens.com/files/software/pdf-parser_V0_7_9.zip"
+        },
+        "wsl": {
+          "source": "manual",
+          "note": "Download pdf-parser.py from the Didier Stevens tools page and place it on PATH.",
+          "url": "https://didierstevens.com/files/software/pdf-parser_V0_7_9.zip"
+        }
+      }
     }
   ],
   "id": "forensics/pdf-parser",

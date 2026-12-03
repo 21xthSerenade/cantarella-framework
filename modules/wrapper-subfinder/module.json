@@ -7,7 +7,37 @@
     {
       "command": "subfinder",
       "install_hint": "Install Subfinder from your distribution packages or the ProjectDiscovery releases.",
-      "name": "Subfinder"
+      "name": "Subfinder",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "subfinder",
+          "fallback": {
+            "source": "go",
+            "module": "github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest"
+          }
+        },
+        "macos": {
+          "source": "brew",
+          "package": "subfinder",
+          "fallback": {
+            "source": "go",
+            "module": "github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest"
+          }
+        },
+        "termux": {
+          "source": "go",
+          "module": "github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "subfinder",
+          "fallback": {
+            "source": "go",
+            "module": "github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest"
+          }
+        }
+      }
     }
   ],
   "id": "recon/subfinder",

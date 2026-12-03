@@ -7,7 +7,25 @@
     {
       "command": "ansible-lint",
       "install_hint": "Install ansible-lint from your distribution packages or with pipx install ansible-lint.",
-      "name": "ansible-lint"
+      "name": "ansible-lint",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "ansible-lint"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "ansible-lint"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "ansible-lint"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "ansible-lint"
+        }
+      }
     }
   ],
   "id": "automation/ansible-lint",

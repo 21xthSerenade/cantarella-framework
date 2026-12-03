@@ -7,7 +7,25 @@
     {
       "command": "dirsearch",
       "install_hint": "Install dirsearch from your distribution packages or with pipx install dirsearch.",
-      "name": "dirsearch"
+      "name": "dirsearch",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "dirsearch"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "dirsearch"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "dirsearch"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "dirsearch"
+        }
+      }
     }
   ],
   "id": "web/dirsearch",

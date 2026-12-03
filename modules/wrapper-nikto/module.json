@@ -15,7 +15,25 @@
     {
       "name": "Nikto",
       "command": "nikto",
-      "install_hint": "Install nikto from your distribution packages."
+      "install_hint": "Install nikto from your distribution packages.",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "nikto"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "nikto"
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "nikto"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "nikto"
+        }
+      }
     }
   ]
 }

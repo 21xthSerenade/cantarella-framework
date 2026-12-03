@@ -7,7 +7,25 @@
     {
       "command": "gosec",
       "install_hint": "Install gosec from your distribution packages or with go install github.com/securego/gosec/v2/cmd/gosec@latest.",
-      "name": "gosec"
+      "name": "gosec",
+      "install": {
+        "linux": {
+          "source": "go",
+          "module": "github.com/securego/gosec/v2/cmd/gosec@latest"
+        },
+        "macos": {
+          "source": "go",
+          "module": "github.com/securego/gosec/v2/cmd/gosec@latest"
+        },
+        "termux": {
+          "source": "go",
+          "module": "github.com/securego/gosec/v2/cmd/gosec@latest"
+        },
+        "wsl": {
+          "source": "go",
+          "module": "github.com/securego/gosec/v2/cmd/gosec@latest"
+        }
+      }
     }
   ],
   "id": "code-audit/gosec",

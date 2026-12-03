@@ -7,7 +7,25 @@
     {
       "command": "medusa",
       "install_hint": "Install Medusa from your distribution packages.",
-      "name": "Medusa"
+      "name": "Medusa",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "medusa"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "medusa"
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "medusa"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "medusa"
+        }
+      }
     }
   ],
   "id": "password/medusa",

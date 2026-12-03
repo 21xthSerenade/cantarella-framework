@@ -7,7 +7,37 @@
     {
       "command": "amass",
       "install_hint": "Install Amass from your distribution packages or the OWASP Amass releases.",
-      "name": "Amass"
+      "name": "Amass",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "amass",
+          "fallback": {
+            "source": "go",
+            "module": "github.com/owasp-amass/amass/v4/cmd/amass@latest"
+          }
+        },
+        "macos": {
+          "source": "brew",
+          "package": "amass",
+          "fallback": {
+            "source": "go",
+            "module": "github.com/owasp-amass/amass/v4/cmd/amass@latest"
+          }
+        },
+        "termux": {
+          "source": "go",
+          "module": "github.com/owasp-amass/amass/v4/cmd/amass@latest"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "amass",
+          "fallback": {
+            "source": "go",
+            "module": "github.com/owasp-amass/amass/v4/cmd/amass@latest"
+          }
+        }
+      }
     }
   ],
   "id": "recon/amass",

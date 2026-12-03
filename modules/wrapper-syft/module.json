@@ -7,7 +7,47 @@
     {
       "command": "syft",
       "install_hint": "Install Syft from your distribution packages or the Syft releases.",
-      "name": "Syft"
+      "name": "Syft",
+      "install": {
+        "linux": {
+          "source": "github",
+          "repo": "anchore/syft",
+          "asset": "syft_{version}_linux_{arch}.tar.gz",
+          "arch_map": {
+            "x64": "amd64",
+            "arm64": "arm64"
+          },
+          "checksum": "syft_{version}_checksums.txt"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "syft",
+          "fallback": {
+            "source": "github",
+            "repo": "anchore/syft",
+            "asset": "syft_{version}_darwin_{arch}.tar.gz",
+            "arch_map": {
+              "x64": "amd64",
+              "arm64": "arm64"
+            },
+            "checksum": "syft_{version}_checksums.txt"
+          }
+        },
+        "termux": {
+          "source": "go",
+          "module": "github.com/anchore/syft/cmd/syft@latest"
+        },
+        "wsl": {
+          "source": "github",
+          "repo": "anchore/syft",
+          "asset": "syft_{version}_linux_{arch}.tar.gz",
+          "arch_map": {
+            "x64": "amd64",
+            "arm64": "arm64"
+          },
+          "checksum": "syft_{version}_checksums.txt"
+        }
+      }
     }
   ],
   "id": "devsecops/syft",

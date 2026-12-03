@@ -7,7 +7,26 @@
     {
       "command": "apktool",
       "install_hint": "Install Apktool from your distribution packages or from the Apktool releases.",
-      "name": "Apktool"
+      "name": "Apktool",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "apktool"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "apktool"
+        },
+        "termux": {
+          "source": "manual",
+          "note": "Download the jar from the Apktool releases and run it with java -jar apktool.jar.",
+          "url": "https://github.com/iBotPeaches/Apktool/releases"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "apktool"
+        }
+      }
     }
   ],
   "id": "mobile/apktool",

@@ -7,7 +7,25 @@
     {
       "command": "fping",
       "install_hint": "Install fping from your distribution packages.",
-      "name": "fping"
+      "name": "fping",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "fping"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "fping"
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "fping"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "fping"
+        }
+      }
     }
   ],
   "id": "network/fping",

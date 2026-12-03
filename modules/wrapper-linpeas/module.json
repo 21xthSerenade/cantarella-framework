@@ -7,7 +7,30 @@
     {
       "command": "linpeas.sh",
       "install_hint": "Install linpeas.sh from the PEASS-ng releases.",
-      "name": "linpeas"
+      "name": "linpeas",
+      "install": {
+        "linux": {
+          "source": "github",
+          "repo": "carlospolop/PEASS-ng",
+          "asset": "linpeas.sh"
+        },
+        "macos": {
+          "source": "github",
+          "repo": "carlospolop/PEASS-ng",
+          "asset": "linpeas.sh"
+        },
+        "termux": {
+          "source": "github",
+          "repo": "carlospolop/PEASS-ng",
+          "asset": "linpeas.sh"
+        },
+        "wsl": {
+          "source": "github",
+          "repo": "carlospolop/PEASS-ng",
+          "asset": "linpeas.sh"
+        },
+        "warning": "Runs on the target system, not on yours. Copy the script to the target to use it."
+      }
     }
   ],
   "id": "exploitation/linpeas",

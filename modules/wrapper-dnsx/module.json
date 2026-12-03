@@ -7,7 +7,37 @@
     {
       "command": "dnsx",
       "install_hint": "Install dnsx from your distribution packages or with go install github.com/projectdiscovery/dnsx/cmd/dnsx@latest.",
-      "name": "dnsx"
+      "name": "dnsx",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "dnsx",
+          "fallback": {
+            "source": "go",
+            "module": "github.com/projectdiscovery/dnsx/cmd/dnsx@latest"
+          }
+        },
+        "macos": {
+          "source": "brew",
+          "package": "dnsx",
+          "fallback": {
+            "source": "go",
+            "module": "github.com/projectdiscovery/dnsx/cmd/dnsx@latest"
+          }
+        },
+        "termux": {
+          "source": "go",
+          "module": "github.com/projectdiscovery/dnsx/cmd/dnsx@latest"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "dnsx",
+          "fallback": {
+            "source": "go",
+            "module": "github.com/projectdiscovery/dnsx/cmd/dnsx@latest"
+          }
+        }
+      }
     }
   ],
   "id": "recon/dnsx",

@@ -7,7 +7,26 @@
     {
       "command": "kube-hunter",
       "install_hint": "Install kube-hunter from your distribution packages or with pipx install kube-hunter.",
-      "name": "kube-hunter"
+      "name": "kube-hunter",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "kube-hunter"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "kube-hunter"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "kube-hunter"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "kube-hunter"
+        },
+        "warning": "Needs access to a Kubernetes cluster."
+      }
     }
   ],
   "id": "cloud/kube-hunter",

@@ -7,7 +7,26 @@
     {
       "command": "ausearch",
       "install_hint": "Install ausearch from your distribution packages (auditd).",
-      "name": "ausearch"
+      "name": "ausearch",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "auditd"
+        },
+        "macos": {
+          "available": false,
+          "reason": "Linux audit subsystem only"
+        },
+        "termux": {
+          "available": false,
+          "reason": "Linux audit subsystem only"
+        },
+        "wsl": {
+          "available": false,
+          "reason": "Linux audit subsystem only"
+        },
+        "warning": "Linux audit subsystem only."
+      }
     }
   ],
   "id": "blue-team/auditd",

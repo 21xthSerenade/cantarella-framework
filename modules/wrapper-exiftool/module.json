@@ -7,7 +7,25 @@
     {
       "command": "exiftool",
       "install_hint": "Install exiftool from your distribution packages.",
-      "name": "ExifTool"
+      "name": "ExifTool",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "libimage-exiftool-perl"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "exiftool"
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "exiftool"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "libimage-exiftool-perl"
+        }
+      }
     }
   ],
   "id": "forensics/exiftool",

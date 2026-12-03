@@ -7,7 +7,25 @@
     {
       "command": "theHarvester",
       "install_hint": "Install theHarvester from your distribution packages or with pipx install theHarvester.",
-      "name": "theHarvester"
+      "name": "theHarvester",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "theHarvester"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "theHarvester"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "theHarvester"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "theHarvester"
+        }
+      }
     }
   ],
   "id": "osint/theharvester",

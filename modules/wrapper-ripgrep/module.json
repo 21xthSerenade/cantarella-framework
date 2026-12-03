@@ -7,7 +7,25 @@
     {
       "command": "rg",
       "install_hint": "Install ripgrep from your distribution packages.",
-      "name": "ripgrep"
+      "name": "ripgrep",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "ripgrep"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "ripgrep"
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "ripgrep"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "ripgrep"
+        }
+      }
     }
   ],
   "id": "code-audit/ripgrep",

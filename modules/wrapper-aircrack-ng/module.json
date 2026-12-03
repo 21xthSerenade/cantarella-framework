@@ -7,7 +7,26 @@
     {
       "command": "aircrack-ng",
       "install_hint": "Install aircrack-ng from your distribution packages.",
-      "name": "Aircrack-ng"
+      "name": "Aircrack-ng",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "aircrack-ng"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "aircrack-ng"
+        },
+        "termux": {
+          "available": false,
+          "reason": "Needs real wifi hardware"
+        },
+        "wsl": {
+          "available": false,
+          "reason": "Needs real wifi hardware"
+        },
+        "warning": "Needs real wifi hardware and monitor mode. Does not work in WSL, in a virtual machine, or in Termux."
+      }
     }
   ],
   "id": "wireless/aircrack-ng",

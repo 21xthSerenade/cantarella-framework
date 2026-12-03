@@ -7,7 +7,25 @@
     {
       "command": "bandit",
       "install_hint": "Install Bandit from your distribution packages or with pipx install bandit.",
-      "name": "Bandit"
+      "name": "Bandit",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "bandit"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "bandit"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "bandit"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "bandit"
+        }
+      }
     }
   ],
   "id": "code-audit/bandit",

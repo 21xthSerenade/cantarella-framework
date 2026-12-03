@@ -7,7 +7,25 @@
     {
       "command": "prowler",
       "install_hint": "Install prowler from your distribution packages or with pipx install prowler.",
-      "name": "Prowler"
+      "name": "Prowler",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "prowler"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "prowler"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "prowler"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "prowler"
+        }
+      }
     }
   ],
   "id": "cloud/prowler",

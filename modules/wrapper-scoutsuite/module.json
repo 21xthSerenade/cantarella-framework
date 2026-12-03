@@ -7,7 +7,25 @@
     {
       "command": "scout",
       "install_hint": "Install ScoutSuite from your distribution packages or with pipx install scoutsuite.",
-      "name": "ScoutSuite"
+      "name": "ScoutSuite",
+      "install": {
+        "linux": {
+          "source": "pipx",
+          "package": "scoutsuite"
+        },
+        "macos": {
+          "source": "pipx",
+          "package": "scoutsuite"
+        },
+        "termux": {
+          "source": "pipx",
+          "package": "scoutsuite"
+        },
+        "wsl": {
+          "source": "pipx",
+          "package": "scoutsuite"
+        }
+      }
     }
   ],
   "id": "cloud/scoutsuite",

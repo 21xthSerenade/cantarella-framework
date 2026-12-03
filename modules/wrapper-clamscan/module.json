@@ -7,7 +7,25 @@
     {
       "command": "clamscan",
       "install_hint": "Install ClamAV from your distribution packages.",
-      "name": "ClamAV"
+      "name": "ClamAV",
+      "install": {
+        "linux": {
+          "source": "apt",
+          "package": "clamav"
+        },
+        "macos": {
+          "source": "brew",
+          "package": "clamav"
+        },
+        "termux": {
+          "source": "pkg",
+          "package": "clamav"
+        },
+        "wsl": {
+          "source": "apt",
+          "package": "clamav"
+        }
+      }
     }
   ],
   "id": "blue-team/clamscan",
