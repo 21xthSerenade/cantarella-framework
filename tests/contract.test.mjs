@@ -4579,7 +4579,7 @@ test("first run creates the runtime workspace without an install script", async 
       },
     );
   });
-  assert.equal(out.trim(), "1.22.1");
+  assert.equal(out.trim(), "1.22.2");
   await stat(path.join(home, "cache"));
   await stat(path.join(home, "runs"));
   const pkg = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
@@ -4587,7 +4587,7 @@ test("first run creates the runtime workspace without an install script", async 
   assert.ok(!pkg.files.includes("scripts/postinstall.mjs"));
 });
 
-test("cli reports version 1.22.1", async () => {
+test("cli reports version 1.22.2", async () => {
   const { execFile } = await import("node:child_process");
   const out = await new Promise((resolve, reject) => {
     execFile("node", [path.join(root, "packages/cli/dist/cli.js"), "--version"], (error, stdout) => {
@@ -4595,7 +4595,7 @@ test("cli reports version 1.22.1", async () => {
       else resolve(stdout);
     });
   });
-  assert.equal(out.trim(), "1.22.1");
+  assert.equal(out.trim(), "1.22.2");
 });
 
 test("discovery still finds at least 186 modules in 1.22.0", async () => {
