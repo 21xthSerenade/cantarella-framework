@@ -27,6 +27,7 @@ export async function runModule(
   onEvent: (event: ModuleEvent) => void = () => {},
 ): Promise<RunOutcome> {
   const runId = makeRunId();
+  const startedAt = new Date().toISOString();
   const workspace = workspaceDir(root);
   const runDir = path.join(workspace, "runs", runId);
   await mkdir(runDir, { recursive: true });
@@ -66,8 +67,9 @@ export async function runModule(
       if (!line.trim()) continue;
       try {
         const event = JSON.parse(line) as ModuleEvent;
-        events.push(event);
-        onEvent(event);
+        const stamped: ModuleEvent = { ...event, at: new Date().toISOString() };
+        events.push(stamped);
+        onEvent(stamped);
       } catch {
         // Non-JSON stdout is kept in the raw evidence file only.
       }
@@ -108,6 +110,7 @@ export async function runModule(
     target,
     status,
     summary,
+    started_at: startedAt,
     finished_at: new Date().toISOString(),
     events,
   };

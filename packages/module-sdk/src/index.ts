@@ -42,11 +42,11 @@ export interface ModuleRunRequest {
 }
 
 export type ModuleEvent =
-  | { type: "progress"; message: string; percent?: number }
-  | { type: "result"; summary: string; data: Record<string, unknown> }
-  | { type: "finding"; title: string; severity: RiskLevel; description: string }
-  | { type: "done"; summary: string }
-  | { type: "error"; message: string };
+  | { type: "progress"; message: string; percent?: number; at?: string }
+  | { type: "result"; summary: string; data: Record<string, unknown>; at?: string }
+  | { type: "finding"; title: string; severity: RiskLevel; description: string; at?: string }
+  | { type: "done"; summary: string; at?: string }
+  | { type: "error"; message: string; at?: string };
 
 const RISK_LEVELS: RiskLevel[] = ["info", "low", "medium", "high", "critical"];
 

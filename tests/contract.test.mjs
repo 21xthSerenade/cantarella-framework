@@ -4316,7 +4316,7 @@ test("centerLines pads the whole block uniformly", () => {
 
 test("main header renders banner, dividers and info in order", () => {
   const header = renderMainHeader({
-    version: "1.21.2",
+    version: "1.22.0",
     modules: { total: 186, wrappers: 127, native: 59 },
     tools: { ready: 127, total: 127 },
     update: "up-to-date",
@@ -4324,8 +4324,8 @@ test("main header renders banner, dividers and info in order", () => {
     color: true,
   });
   const plain = header.replace(/\x1b\[[0-9;]*m/g, "");
-  assert.ok(plain.indexOf("____") < plain.indexOf("Version: 1.21.2"));
-  assert.ok(plain.indexOf("Version: 1.21.2") < plain.indexOf("Author: 21xthSerenade"));
+  assert.ok(plain.indexOf("____") < plain.indexOf("Version: 1.22.0"));
+  assert.ok(plain.indexOf("Version: 1.22.0") < plain.indexOf("Author: 21xthSerenade"));
   assert.ok(plain.indexOf("Author: 21xthSerenade") < plain.indexOf("Modules: 186 (127 wrappers, 59 native)"));
   assert.ok(plain.indexOf("Modules:") < plain.indexOf("External tools: 127/127 ready"));
   assert.ok(plain.indexOf("External tools:") < plain.indexOf("Update: Up to date"));
@@ -4334,7 +4334,7 @@ test("main header renders banner, dividers and info in order", () => {
   assert.ok(header.includes("\x1b[38;2;57;197;187m"));
   assert.ok(!header.includes("\x1b[32m"));
   const plainHeader = renderMainHeader({
-    version: "1.21.2",
+    version: "1.22.0",
     modules: { total: 186, wrappers: 127, native: 59 },
     tools: null,
     update: "need-updates",
@@ -4345,7 +4345,7 @@ test("main header renders banner, dividers and info in order", () => {
   assert.ok(plainHeader.includes("External tools: not checked yet (run canta doctor)"));
   assert.ok(plainHeader.includes("Update: Need Updates"));
   const unknownHeader = renderMainHeader({
-    version: "1.21.2",
+    version: "1.22.0",
     modules: { total: 186, wrappers: 127, native: 59 },
     tools: null,
     update: "unknown",
@@ -4440,7 +4440,7 @@ test("submenu items end with Back and never Exit", () => {
 });
 
 test("help screen shows keybindings without double hyphens", () => {
-  const help = helpScreen("1.21.2");
+  const help = helpScreen("1.22.0");
   assert.ok(help.includes("Up / Down arrows"));
   assert.ok(help.includes("Esc"));
   assert.ok(help.includes("canta modules list"));
@@ -4459,17 +4459,17 @@ test("ui cache fingerprints the module set and refreshes on change", async () =>
     const modsB = [...modsA, { manifest: { id: "web/wpscan", kind: "wrapper" } }];
     assert.notEqual(fingerprintModules(modsA), fingerprintModules(modsB));
     assert.equal(await readUiCache(root), null);
-    const first = await refreshUiCache(root, "1.21.2", modsA);
+    const first = await refreshUiCache(root, "1.22.0", modsA);
     assert.equal(first.modules.total, 2);
     assert.equal(first.modules.wrappers, 1);
     assert.equal(first.modules.native, 1);
     assert.equal(first.tools, null);
     assert.equal(first.update.status, "unknown");
     const rawBefore = await readFile(cachePath(root), "utf8");
-    const second = await refreshUiCache(root, "1.21.2", modsA);
+    const second = await refreshUiCache(root, "1.22.0", modsA);
     assert.equal(await readFile(cachePath(root), "utf8"), rawBefore);
     assert.equal(second.fingerprint, first.fingerprint);
-    const third = await refreshUiCache(root, "1.21.2", modsB);
+    const third = await refreshUiCache(root, "1.22.0", modsB);
     assert.equal(third.modules.total, 3);
     assert.notEqual(third.fingerprint, first.fingerprint);
     assert.equal(await clearUiCache(root), true);
@@ -4494,8 +4494,8 @@ test("background update check refreshes the cached status without blocking", asy
   process.env.CANTA_REGISTRY_URL = `http://127.0.0.1:${port}/cantarella-framework/latest`;
   try {
     const mods = [{ manifest: { id: "lab/hello", kind: "native" } }];
-    await refreshUiCache(root, "1.21.2", mods);
-    kickOffBackgroundUpdateCheck(root, "1.21.2", mods);
+    await refreshUiCache(root, "1.22.0", mods);
+    kickOffBackgroundUpdateCheck(root, "1.22.0", mods);
     let status = "unknown";
     for (let i = 0; i < 30; i += 1) {
       await new Promise((resolve) => setTimeout(resolve, 100));
@@ -4522,8 +4522,8 @@ test("background update check shows Unknown when the registry is unreachable", a
   process.env.CANTA_REGISTRY_URL = "http://127.0.0.1:1/cantarella-framework/latest";
   try {
     const mods = [{ manifest: { id: "lab/hello", kind: "native" } }];
-    await refreshUiCache(root, "1.21.2", mods);
-    kickOffBackgroundUpdateCheck(root, "1.21.2", mods);
+    await refreshUiCache(root, "1.22.0", mods);
+    kickOffBackgroundUpdateCheck(root, "1.22.0", mods);
     await new Promise((resolve) => setTimeout(resolve, 1500));
     const cache = await readUiCache(root);
     assert.ok(cache);
@@ -4577,7 +4577,7 @@ test("first run creates the runtime workspace without an install script", async 
       },
     );
   });
-  assert.equal(out.trim(), "1.21.2");
+  assert.equal(out.trim(), "1.22.0");
   await stat(path.join(home, "cache"));
   await stat(path.join(home, "runs"));
   const pkg = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
@@ -4585,7 +4585,7 @@ test("first run creates the runtime workspace without an install script", async 
   assert.ok(!pkg.files.includes("scripts/postinstall.mjs"));
 });
 
-test("cli reports version 1.21.2", async () => {
+test("cli reports version 1.22.0", async () => {
   const { execFile } = await import("node:child_process");
   const out = await new Promise((resolve, reject) => {
     execFile("node", [path.join(root, "packages/cli/dist/cli.js"), "--version"], (error, stdout) => {
@@ -4593,10 +4593,10 @@ test("cli reports version 1.21.2", async () => {
       else resolve(stdout);
     });
   });
-  assert.equal(out.trim(), "1.21.2");
+  assert.equal(out.trim(), "1.22.0");
 });
 
-test("discovery still finds at least 186 modules in 1.21.2", async () => {
+test("discovery still finds at least 186 modules in 1.22.0", async () => {
   const modules = await discoverModules(root);
   assert.ok(modules.length >= 186, `expected at least 186 modules, got ${modules.length}`);
 });
@@ -4694,7 +4694,7 @@ test("auto doctor runs only when the cached check is stale", async () => {
   try {
     assert.equal(doctorCheckDue(null), true);
     const mods = [{ manifest: { id: "lab/hello", kind: "native" } }];
-    const fresh = await refreshUiCache(root, "1.21.2", mods, {
+    const fresh = await refreshUiCache(root, "1.22.0", mods, {
       tools: { ready: 3, total: 5 },
       tools_checked_at: new Date().toISOString(),
     });
@@ -4703,7 +4703,7 @@ test("auto doctor runs only when the cached check is stale", async () => {
     assert.equal(doctorCheckDue(fresh), false);
     assert.equal(doctorCheckDue(fresh, Date.now() + DOCTOR_CHECK_INTERVAL_MS + 1000), true);
     const header = renderMainHeader({
-      version: "1.21.2",
+      version: "1.22.0",
       modules: { total: 186, wrappers: 127, native: 59 },
       tools: fresh.tools,
       update: "unknown",
@@ -4735,4 +4735,100 @@ test("debounce collapses a burst of resize events into one redraw", async () => 
   assert.equal(calls, 0);
   await new Promise((resolve) => setTimeout(resolve, 80));
   assert.equal(calls, 1);
+});
+
+test("gui page has the redesigned sidebar, views, clock and palette", async () => {
+  const { PAGE } = await import("../packages/gui/dist/page.js");
+  for (const item of ["Dashboard", "Categories", "All Modules", "Log", "Help", "Settings", "Stop GUI"]) {
+    assert.ok(PAGE.includes(item), `missing sidebar item ${item}`);
+  }
+  for (const id of ["view-dashboard", "view-categories", "view-modules", "view-log", "view-log-detail", "view-help", "view-settings"]) {
+    assert.ok(PAGE.includes(`id="${id}"`), `missing view ${id}`);
+  }
+  assert.ok(PAGE.includes('id="clockTime"'));
+  assert.ok(PAGE.includes('id="clockDate"'));
+  assert.ok(PAGE.includes('id="palette"'));
+  assert.ok(PAGE.includes('@keyframes marquee'));
+  assert.ok(PAGE.includes('sev-critical') && PAGE.includes('sev-high') && PAGE.includes('sev-low') && PAGE.includes('sev-medium'));
+  assert.ok(PAGE.includes('max-width: 860px'));
+  assert.ok(PAGE.includes('id="collapseBtn"'));
+  assert.ok(PAGE.includes('detail-labels'));
+  assert.ok(PAGE.includes('Back to Logs'));
+  assert.ok(PAGE.includes('outputText'));
+  assert.ok(PAGE.includes('/api/runs'));
+});
+
+test("gui page inline script parses without syntax errors", async () => {
+  const { PAGE } = await import("../packages/gui/dist/page.js");
+  const start = PAGE.indexOf("<script>");
+  const end = PAGE.indexOf("</script>");
+  assert.ok(start !== -1 && end > start);
+  new Function(PAGE.slice(start + "<script>".length, end));
+});
+
+test("runner records started_at and timestamps every event", async () => {
+  const modules = await discoverModules(root);
+  const hello = findModule(modules, "hello");
+  const outcome = await runModule(root, hello, "example.com");
+  const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+  assert.ok(results.started_at);
+  assert.ok(new Date(results.started_at).getTime() <= new Date(results.finished_at).getTime());
+  assert.ok(results.events.length > 0);
+  for (const event of results.events) assert.ok(typeof event.at === "string");
+});
+
+test("gui server lists runs with findings and serves a complete log detail", async () => {
+  const { createGuiServer } = await import("../packages/gui/dist/index.js");
+  const server = createGuiServer(root);
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const started = await (await fetch(`${base}/api/run`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ module_id: "hello", target: "example.com", options: {} }),
+    })).json();
+    let job;
+    for (let i = 0; i < 40; i += 1) {
+      job = await (await fetch(`${base}/api/jobs/${started.job_id}`)).json();
+      if (job.status !== "running") break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    assert.equal(job.status, "completed");
+    assert.ok(job.events.length > 0);
+    assert.ok(typeof job.events[0].at === "string", "events carry timestamps");
+    const runs = await (await fetch(`${base}/api/runs?limit=5`)).json();
+    const mine = runs.runs.find((r) => r.module_id === "hello");
+    assert.ok(mine, "run appears in the log list");
+    assert.equal(typeof mine.findings, "number");
+    assert.ok(mine.duration_ms != null && mine.started_at != null);
+    const detail = await (await fetch(`${base}/api/runs/${started.job_id}`)).json();
+    assert.ok(Array.isArray(detail.results.events) && detail.results.events.length > 0);
+    assert.ok(detail.results.started_at);
+    assert.equal(detail.record.run_id, mine.run_id, "detail serves the stored run, not the in-memory job id");
+    const missing = await fetch(`${base}/api/runs/nope-not-real`);
+    assert.equal(missing.status, 404);
+    const status = await (await fetch(`${base}/api/status?update=0`)).json();
+    assert.equal(status.update_message, "");
+    assert.ok(typeof status.workspace === "string" && status.workspace.length > 0);
+    assert.ok(status.modules.length >= 186);
+  } finally {
+    server.close();
+  }
+});
+
+test("gui stop endpoint calls the stop handler instead of exiting the test process", async () => {
+  const { createGuiServer } = await import("../packages/gui/dist/index.js");
+  let stopped = false;
+  const server = createGuiServer(root, { onStop: () => { stopped = true; } });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const res = await fetch(`${base}/api/stop`, { method: "POST" });
+    assert.equal(res.status, 200);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    assert.equal(stopped, true);
+  } finally {
+    server.close();
+  }
 });

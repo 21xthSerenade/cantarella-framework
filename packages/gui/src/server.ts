@@ -8,17 +8,48 @@ import {
   discoverModules,
   findModule,
   listHistory,
+  readRunResults,
   runModule,
+  workspaceDir,
   writeReport,
 } from "../../core/dist/index.js";
 import type { ModuleEvent } from "../../module-sdk/dist/index.js";
 import { PAGE } from "./page.js";
+
+const VERSION = "1.22.0";
 
 interface Job {
   status: "running" | "completed" | "failed";
   events: ModuleEvent[];
   summary?: string;
   results_path?: string;
+  run_id?: string;
+  module_id: string;
+  module_name: string;
+  target: string;
+  started_at: string;
+}
+
+export interface GuiServerOptions {
+  onStop?: () => void;
+}
+
+function severityCounts(events: ModuleEvent[]): Record<string, number> {
+  const counts: Record<string, number> = { info: 0, low: 0, medium: 0, high: 0, critical: 0 };
+  for (const event of events) {
+    if (event.type === "finding") counts[event.severity] = (counts[event.severity] ?? 0) + 1;
+  }
+  return counts;
+}
+
+function findingsOf(events: ModuleEvent[]): number {
+  return events.filter((event) => event.type === "finding").length;
+}
+
+function durationMs(startedAt: string | undefined, finishedAt: string | undefined): number | null {
+  if (!startedAt || !finishedAt) return null;
+  const ms = new Date(finishedAt).getTime() - new Date(startedAt).getTime();
+  return Number.isFinite(ms) && ms >= 0 ? ms : null;
 }
 
 function commandExists(command: string): Promise<boolean> {
@@ -70,8 +101,9 @@ function isLocalRequest(request: http.IncomingMessage): boolean {
   return true;
 }
 
-export function createGuiServer(root: string): http.Server {
+export function createGuiServer(root: string, options: GuiServerOptions = {}): http.Server {
   const jobs = new Map<string, Job>();
+  const onStop = options.onStop ?? (() => process.exit(0));
 
   return http.createServer(async (request, response) => {
     try {
@@ -102,14 +134,117 @@ export function createGuiServer(root: string): http.Server {
             }
           }
         }
+        const updateOff = url.searchParams.get("update") === "0";
         sendJson(response, 200, {
-          version: "1.21.2",
-          update_message: (await checkForUpdate("1.21.2")).message,
+          version: VERSION,
+          update_message: updateOff ? "" : (await checkForUpdate(VERSION)).message,
+          workspace: workspaceDir(root),
           categories: CATEGORIES,
           modules: modules.map(({ manifest }) => manifest),
           external_tools: [...tools.values()],
           history: await listHistory(root),
         });
+        return;
+      }
+
+      if (request.method === "GET" && url.pathname === "/api/runs") {
+        const limit = Math.max(1, Math.min(200, Number(url.searchParams.get("limit") ?? 50) || 50));
+        const history = await listHistory(root, limit);
+        const runs: Array<Record<string, unknown>> = [];
+        for (const [jobId, job] of jobs.entries()) {
+          if (job.status !== "running") continue;
+          runs.push({
+            run_id: jobId,
+            module_id: job.module_id,
+            module_name: job.module_name,
+            target: job.target,
+            status: "running",
+            summary: "",
+            started_at: job.started_at,
+            finished_at: null,
+            duration_ms: Date.now() - new Date(job.started_at).getTime(),
+            findings: findingsOf(job.events),
+            severity_counts: severityCounts(job.events),
+          });
+        }
+        for (const record of history) {
+          let events: ModuleEvent[] = [];
+          let startedAt: string | undefined;
+          try {
+            const stored = await readRunResults(root, record.run_id);
+            events = (stored.results.events as ModuleEvent[]) ?? [];
+            startedAt = (stored.results as { started_at?: string }).started_at;
+          } catch {
+            events = [];
+          }
+          runs.push({
+            run_id: record.run_id,
+            module_id: record.module_id,
+            module_name: record.module_name,
+            target: record.target,
+            status: record.status,
+            summary: record.summary,
+            started_at: startedAt ?? null,
+            finished_at: record.finished_at,
+            duration_ms: durationMs(startedAt, record.finished_at),
+            findings: findingsOf(events),
+            severity_counts: severityCounts(events),
+          });
+        }
+        sendJson(response, 200, { runs });
+        return;
+      }
+
+      const runMatch = url.pathname.match(/^\/api\/runs\/([^/]+)$/);
+      if (request.method === "GET" && runMatch) {
+        const runId = decodeURIComponent(runMatch[1]);
+        const job = jobs.get(runId);
+        if (job && job.run_id) {
+          try {
+            const stored = await readRunResults(root, job.run_id);
+            sendJson(response, 200, stored);
+            return;
+          } catch {
+            // Fall through to the in-memory job data below.
+          }
+        }
+        if (job) {
+          sendJson(response, 200, {
+            record: {
+              run_id: runId,
+              module_id: job.module_id,
+              module_name: job.module_name,
+              target: job.target,
+              status: job.status,
+              summary: job.summary ?? "",
+              finished_at: job.status === "running" ? null : new Date().toISOString(),
+              results_path: job.results_path ?? "",
+            },
+            results: {
+              run_id: runId,
+              module: { id: job.module_id, name: job.module_name },
+              target: job.target,
+              status: job.status,
+              summary: job.summary ?? "",
+              started_at: job.started_at,
+              finished_at: null,
+              events: job.events,
+            },
+          });
+          return;
+        }
+        try {
+          const stored = await readRunResults(root, runId);
+          sendJson(response, 200, stored);
+        } catch {
+          sendJson(response, 404, { error: "Run not found." });
+        }
+        return;
+      }
+
+      if (request.method === "POST" && url.pathname === "/api/stop") {
+        sendJson(response, 200, { ok: true });
+        setTimeout(onStop, 100);
         return;
       }
 
@@ -128,7 +263,14 @@ export function createGuiServer(root: string): http.Server {
           return;
         }
         const jobId = Math.random().toString(36).slice(2, 10);
-        const job: Job = { status: "running", events: [] };
+        const job: Job = {
+          status: "running",
+          events: [],
+          module_id: loaded.manifest.id,
+          module_name: loaded.manifest.name,
+          target: String(body.target ?? ""),
+          started_at: new Date().toISOString(),
+        };
         jobs.set(jobId, job);
         void runModule(
           root,
@@ -141,6 +283,7 @@ export function createGuiServer(root: string): http.Server {
             job.status = outcome.status;
             job.summary = outcome.summary;
             job.results_path = outcome.resultsPath;
+            job.run_id = outcome.runId;
           },
           (error: unknown) => {
             job.status = "failed";
