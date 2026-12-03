@@ -1,0 +1,21 @@
+{
+  "category": "cloud",
+  "core_api": "^0.1.0",
+  "description": "Hunts Kubernetes misconfigurations with kube-hunter and reports the vulnerabilities.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "kube-hunter",
+      "install_hint": "Install kube-hunter from your distribution packages or with pipx install kube-hunter.",
+      "name": "kube-hunter"
+    }
+  ],
+  "id": "cloud/kube-hunter",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "kube-hunter",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

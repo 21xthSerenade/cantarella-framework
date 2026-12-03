@@ -3578,3 +3578,333 @@ test("discovery finds the v1.18.0 modules", async () => {
   assert.equal(burpImport.manifest.kind, "native");
   assert.ok(modules.length >= 158, `expected at least 158 modules, got ${modules.length}`);
 });
+
+test("wrapper-recon-ng lists matching modules", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "recon-ng");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' 'recon/domains-hosts/google_site_web' 'recon/domains-hosts/brute_hosts' 'some other line'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "osint/recon-ng"), "domains-hosts");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.modules.length, 2);
+    assert.equal(result.data.modules[0], "recon/domains-hosts/google_site_web");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("mobile/mobsf-import reads a MobSF JSON report", async () => {
+  const { writeFile } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fixture-"));
+  const fixture = path.join(dir, "mobsf.json");
+  await writeFile(fixture, JSON.stringify({ app_name: "Example", package_name: "com.example.app", average_cvss: 7.5, security_score: 45, findings: { a: 1, b: 2 } }));
+  const modules = await discoverModules(root);
+  const mobsfImport = findModule(modules, "mobile/mobsf-import");
+  const outcome = await runModule(root, mobsfImport, fixture);
+  assert.equal(outcome.status, "completed");
+  const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+  const result = results.events.find((event) => event.type === "result");
+  assert.equal(result.data.app_name, "Example");
+  assert.equal(result.data.average_cvss, 7.5);
+  assert.equal(result.data.findings, 2);
+  const missing = await runModule(root, mobsfImport, path.join(dir, "missing.json"));
+  assert.equal(missing.status, "failed");
+});
+
+test("internal/bloodhound-import reads a BloodHound export", async () => {
+  const { writeFile } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fixture-"));
+  const fixture = path.join(dir, "users.json");
+  await writeFile(fixture, JSON.stringify({ meta: { type: "users", count: 2 }, data: [{ properties: { name: "alice@corp.local" } }, { properties: { name: "bob@corp.local" } }] }));
+  const modules = await discoverModules(root);
+  const bloodhoundImport = findModule(modules, "internal/bloodhound-import");
+  const outcome = await runModule(root, bloodhoundImport, fixture);
+  assert.equal(outcome.status, "completed");
+  const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+  const result = results.events.find((event) => event.type === "result");
+  assert.equal(result.data.type, "users");
+  assert.equal(result.data.total, 2);
+  assert.deepEqual(result.data.names, ["alice@corp.local", "bob@corp.local"]);
+  const missing = await runModule(root, bloodhoundImport, path.join(dir, "missing.json"));
+  assert.equal(missing.status, "failed");
+});
+
+test("wrapper-scoutsuite reads findings from the results file", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "scout");
+  await writeFile(fake, "#!/bin/sh\nout=\"\"\nprev=\"\"\nfor a in \"$@\"; do if [ \"$prev\" = \"--report-dir\" ]; then out=\"$a\"; fi; prev=\"$a\"; done\nmkdir -p \"$out/scoutsuite-report/scoutsuite-results\"\nprintf '%s' 'scoutsuite_results = {\"service_list\": [\"ec2\", \"s3\"], \"services\": {\"ec2\": {\"findings\": {\"EC2-001\": {\"items\": [\"i-123\"], \"level\": \"danger\"}, \"EC2-002\": {\"items\": [], \"level\": \"warning\"}}}, \"s3\": {\"findings\": {\"S3-001\": {\"items\": [\"bucket1\"], \"level\": \"danger\"}}}}}' > \"$out/scoutsuite-report/scoutsuite-results/scoutsuite_results_aws-default.js\"\necho \"ScoutSuite done\"\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "cloud/scoutsuite"), "aws");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.services, 2);
+    assert.equal(result.data.findings, 3);
+    assert.equal(result.data.danger, 2);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-cloudsploit parses JSON check lines", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "cloudsploit");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' '{\"plugin\": \"ec2Encryption\", \"resource\": \"i-123\", \"region\": \"us-east-1\", \"result\": \"FAIL\"}' '{\"plugin\": \"s3Encryption\", \"resource\": \"bucket1\", \"region\": \"us-east-1\", \"result\": \"PASS\"}'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "cloud/cloudsploit"), "/tmp/config.js");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.total, 2);
+    assert.equal(result.data.failures, 1);
+    assert.equal(result.data.results[0].plugin, "ec2Encryption");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-kube-hunter parses the JSON report", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "kube-hunter");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s' '{\"nodes\": [{\"type\": \"Node/Master\", \"location\": \"10.0.0.1\"}], \"vulnerabilities\": [{\"vulnerability\": \"K8s API Server\", \"severity\": \"high\"}, {\"vulnerability\": \"Exposed Dashboard\", \"severity\": \"medium\"}]}'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "cloud/kube-hunter"), "10.0.0.1");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.vulnerabilities.length, 2);
+    assert.equal(result.data.vulnerabilities[0].severity, "high");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-grype parses vulnerability matches", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "grype");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s' '{\"matches\": [{\"vulnerability\": {\"id\": \"CVE-2021-44228\", \"severity\": \"Critical\"}, \"artifact\": {\"name\": \"log4j-core\", \"version\": \"2.14.0\"}}, {\"vulnerability\": {\"id\": \"CVE-2022-1234\", \"severity\": \"High\"}, \"artifact\": {\"name\": \"openssl\", \"version\": \"1.1.1\"}}]}'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "devsecops/grype"), "alpine:3.14");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.vulnerabilities.length, 2);
+    assert.equal(result.data.vulnerabilities[0].id, "CVE-2021-44228");
+    assert.equal(result.data.vulnerabilities[1].package, "openssl");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-syft parses the package inventory", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "syft");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s' '{\"artifacts\": [{\"name\": \"openssl\", \"version\": \"1.1.1\", \"type\": \"deb\"}, {\"name\": \"curl\", \"version\": \"7.80.0\", \"type\": \"deb\"}]}'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "devsecops/syft"), "alpine:3.14");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.packages.length, 2);
+    assert.equal(result.data.packages[0].name, "openssl");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-tfsec parses the JSON findings", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "tfsec");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s' '{\"results\": [{\"rule_id\": \"aws-s3-enable-versioning\", \"severity\": \"WARNING\", \"description\": \"S3 bucket has versioning disabled\", \"resource\": \"aws_s3_bucket.main\"}]}'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "devsecops/tfsec"), "/tmp/terraform");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.findings.length, 1);
+    assert.equal(result.data.findings[0].rule, "aws-s3-enable-versioning");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-trufflehog reports detectors without raw secrets", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "trufflehog");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' '{\"DetectorName\": \"AWS\", \"Verified\": true, \"Raw\": \"AKIAIOSFODNN7EXAMPLE\", \"SourceMetadata\": {\"Data\": {\"Filesystem\": {\"file\": \"config.env\"}}}}' '{\"DetectorName\": \"GitHub\", \"Verified\": false, \"Raw\": \"ghp_fakekey1234567890\", \"SourceMetadata\": {\"Data\": {\"Filesystem\": {\"file\": \"token.txt\"}}}}'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "devsecops/trufflehog"), "/tmp/repo");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.secrets.length, 2);
+    assert.equal(result.data.secrets[0].detector, "AWS");
+    assert.equal(result.data.secrets[0].verified, true);
+    assert.equal(result.data.secrets[0].file, "config.env");
+    assert.equal(result.data.secrets[0].Raw, undefined);
+    assert.equal(JSON.stringify(results).includes("AKIAIOSFODNN7EXAMPLE"), false);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("code-audit/codeql-import parses a SARIF file", async () => {
+  const { writeFile } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fixture-"));
+  const fixture = path.join(dir, "codeql.sarif");
+  await writeFile(fixture, JSON.stringify({ version: "2.1.0", runs: [{ tool: { driver: { name: "CodeQL" } }, results: [
+    { ruleId: "js/sql-injection", level: "error", message: { text: "SQL injection" } },
+    { ruleId: "js/xss", level: "warning", message: { text: "Cross-site scripting" } },
+  ] }] }));
+  const modules = await discoverModules(root);
+  const codeqlImport = findModule(modules, "code-audit/codeql-import");
+  const outcome = await runModule(root, codeqlImport, fixture);
+  assert.equal(outcome.status, "completed");
+  const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+  const result = results.events.find((event) => event.type === "result");
+  assert.equal(result.data.issues.length, 2);
+  assert.equal(result.data.issues[0].rule, "js/sql-injection");
+  assert.equal(result.data.issues[1].level, "warning");
+  const missing = await runModule(root, codeqlImport, path.join(dir, "missing.sarif"));
+  assert.equal(missing.status, "failed");
+});
+
+test("wrapper-eslint parses JSON lint issues", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "eslint");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s' '[{\"filePath\": \"/tmp/app.js\", \"messages\": [{\"ruleId\": \"no-eval\", \"severity\": 2, \"message\": \"eval can be harmful\", \"line\": 42}, {\"ruleId\": \"no-unused-vars\", \"severity\": 1, \"message\": \"x is defined but never used\", \"line\": 7}]}]'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "code-audit/eslint"), "/tmp/app.js");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.issues.length, 2);
+    assert.equal(result.data.issues[0].rule, "no-eval");
+    assert.equal(result.data.issues[0].line, 42);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-ripgrep parses file line matches", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "rg");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' 'src/app.js:42:// TODO: fix this later' 'src/db.js:10:// TODO: add index'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "code-audit/ripgrep"), "/tmp/repo", { pattern: "TODO" });
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.matches.length, 2);
+    assert.equal(result.data.matches[0].file, "src/app.js");
+    assert.equal(result.data.matches[0].line, 42);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("forensics/autopsy-import counts artifacts by section", async () => {
+  const { writeFile } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fixture-"));
+  const fixture = path.join(dir, "autopsy.html");
+  await writeFile(fixture, "<html><body><h2>Web History</h2><table><tr><td>example.com</td></tr><tr><td>test.com</td></tr></table><h2>File System</h2><table><tr><td>file1.txt</td></tr></table></body></html>");
+  const modules = await discoverModules(root);
+  const autopsyImport = findModule(modules, "forensics/autopsy-import");
+  const outcome = await runModule(root, autopsyImport, fixture);
+  assert.equal(outcome.status, "completed");
+  const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+  const result = results.events.find((event) => event.type === "result");
+  assert.equal(result.data.total, 3);
+  assert.equal(result.data.sections.length, 2);
+  assert.equal(result.data.sections[0].name, "Web History");
+  assert.equal(result.data.sections[0].artifacts, 2);
+  const missing = await runModule(root, autopsyImport, path.join(dir, "missing.html"));
+  assert.equal(missing.status, "failed");
+});
+
+test("discovery finds the v1.19.0 modules", async () => {
+  const modules = await discoverModules(root);
+  for (const id of ["osint/recon-ng", "cloud/scoutsuite", "cloud/cloudsploit", "cloud/kube-hunter", "devsecops/grype", "devsecops/syft", "devsecops/tfsec", "devsecops/trufflehog", "code-audit/eslint", "code-audit/ripgrep"]) {
+    const found = findModule(modules, id);
+    assert.ok(found, id);
+    assert.equal(found.manifest.kind, "wrapper");
+  }
+  for (const id of ["mobile/mobsf-import", "internal/bloodhound-import", "code-audit/codeql-import", "forensics/autopsy-import"]) {
+    const found = findModule(modules, id);
+    assert.ok(found, id);
+    assert.equal(found.manifest.kind, "native");
+  }
+  assert.ok(modules.length >= 172, `expected at least 172 modules, got ${modules.length}`);
+});

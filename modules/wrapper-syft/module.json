@@ -1,0 +1,21 @@
+{
+  "category": "devsecops",
+  "core_api": "^0.1.0",
+  "description": "Lists software packages in an image or directory with Syft and reports the inventory.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "syft",
+      "install_hint": "Install Syft from your distribution packages or the Syft releases.",
+      "name": "Syft"
+    }
+  ],
+  "id": "devsecops/syft",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Syft",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

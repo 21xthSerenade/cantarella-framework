@@ -1,0 +1,14 @@
+{
+  "category": "code-audit",
+  "core_api": "^0.1.0",
+  "description": "Imports findings from a CodeQL SARIF file and reports them.",
+  "entry": "index.mjs",
+  "id": "code-audit/codeql-import",
+  "kind": "native",
+  "maintenance": "active",
+  "name": "CodeQL Import",
+  "options": [],
+  "risk": "info",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

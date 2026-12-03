@@ -1,0 +1,21 @@
+{
+  "category": "devsecops",
+  "core_api": "^0.1.0",
+  "description": "Scans an image or directory for known vulnerabilities with Grype and reports them.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "grype",
+      "install_hint": "Install Grype from your distribution packages or the Grype releases.",
+      "name": "Grype"
+    }
+  ],
+  "id": "devsecops/grype",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Grype",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

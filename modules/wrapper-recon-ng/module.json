@@ -1,0 +1,21 @@
+{
+  "category": "osint",
+  "core_api": "^0.1.0",
+  "description": "Searches Recon-ng modules for a keyword and reports what is available.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "recon-ng",
+      "install_hint": "Install Recon-ng from your distribution packages or with pipx install recon-ng.",
+      "name": "Recon-ng"
+    }
+  ],
+  "id": "osint/recon-ng",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Recon-ng",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

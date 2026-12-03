@@ -1,0 +1,28 @@
+{
+  "category": "code-audit",
+  "core_api": "^0.1.0",
+  "description": "Searches code for a pattern with ripgrep and reports the matches.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "rg",
+      "install_hint": "Install ripgrep from your distribution packages.",
+      "name": "ripgrep"
+    }
+  ],
+  "id": "code-audit/ripgrep",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "ripgrep",
+  "options": [
+    {
+      "default": "TODO|FIXME",
+      "description": "Pattern to search for.",
+      "name": "pattern",
+      "type": "string"
+    }
+  ],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

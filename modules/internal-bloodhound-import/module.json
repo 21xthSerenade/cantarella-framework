@@ -1,0 +1,14 @@
+{
+  "category": "internal",
+  "core_api": "^0.1.0",
+  "description": "Imports objects from a BloodHound JSON export and reports what it contains.",
+  "entry": "index.mjs",
+  "id": "internal/bloodhound-import",
+  "kind": "native",
+  "maintenance": "active",
+  "name": "BloodHound Import",
+  "options": [],
+  "risk": "info",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

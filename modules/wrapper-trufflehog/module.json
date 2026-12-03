@@ -1,0 +1,21 @@
+{
+  "category": "devsecops",
+  "core_api": "^0.1.0",
+  "description": "Scans a directory for leaked secrets with TruffleHog and reports the detectors that fired.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "trufflehog",
+      "install_hint": "Install TruffleHog from your distribution packages or the TruffleHog releases.",
+      "name": "TruffleHog"
+    }
+  ],
+  "id": "devsecops/trufflehog",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "TruffleHog",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

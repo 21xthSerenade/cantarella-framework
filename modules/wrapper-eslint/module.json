@@ -1,0 +1,21 @@
+{
+  "category": "code-audit",
+  "core_api": "^0.1.0",
+  "description": "Lints JavaScript and TypeScript with ESLint and reports the issues.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "eslint",
+      "install_hint": "Install ESLint from your distribution packages or with npm install -g eslint.",
+      "name": "ESLint"
+    }
+  ],
+  "id": "code-audit/eslint",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "ESLint",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

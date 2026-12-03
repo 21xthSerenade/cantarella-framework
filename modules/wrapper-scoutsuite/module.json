@@ -1,0 +1,21 @@
+{
+  "category": "cloud",
+  "core_api": "^0.1.0",
+  "description": "Audits an AWS account with ScoutSuite and reports the findings.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "scout",
+      "install_hint": "Install ScoutSuite from your distribution packages or with pipx install scoutsuite.",
+      "name": "ScoutSuite"
+    }
+  ],
+  "id": "cloud/scoutsuite",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "ScoutSuite",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

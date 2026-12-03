@@ -1,0 +1,21 @@
+{
+  "category": "cloud",
+  "core_api": "^0.1.0",
+  "description": "Scans cloud configuration with CloudSploit and reports the failed checks.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "cloudsploit",
+      "install_hint": "Install CloudSploit from your distribution packages or the CloudSploit repository.",
+      "name": "CloudSploit"
+    }
+  ],
+  "id": "cloud/cloudsploit",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "CloudSploit",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

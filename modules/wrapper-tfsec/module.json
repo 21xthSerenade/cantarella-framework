@@ -1,0 +1,21 @@
+{
+  "category": "devsecops",
+  "core_api": "^0.1.0",
+  "description": "Scans Terraform files with tfsec and reports the failed checks.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "tfsec",
+      "install_hint": "Install tfsec from your distribution packages or the tfsec releases.",
+      "name": "tfsec"
+    }
+  ],
+  "id": "devsecops/tfsec",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "tfsec",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}
