@@ -2,9 +2,9 @@
 import { spawn } from "node:child_process";
 import { access } from "node:fs/promises";
 import path from "node:path";
+import readline from "node:readline";
 import { fileURLToPath } from "node:url";
 import {
-  CATEGORIES,
   discoverModules,
   checkForUpdate,
   correlate,
@@ -17,32 +17,91 @@ import {
   listHistory,
   runModule,
   verifyInstalled,
+  workspaceDir,
   writeReport,
   type LoadedModule,
 } from "../../core/dist/index.js";
-import { BANNER, COMPACT_BANNER } from "./banner.js";
-import { chooseFromMenu } from "./menu.js";
+import { MENU_BACK, MENU_QUIT, chooseFromMenu } from "./menu.js";
+import {
+  FEATURED_CATEGORIES,
+  buildMainMenuItems,
+  buildSubmenuItems,
+  goodbyeScreen,
+  helpScreen,
+  renderMainHeader,
+  updateStatusText,
+} from "./ui.js";
+import {
+  cachePath,
+  clearUiCache,
+  kickOffBackgroundUpdateCheck,
+  mapUpdateStatus,
+  readUiCache,
+  refreshUiCache,
+} from "./uicache.js";
 
 process.stdout.on("error", (error: NodeJS.ErrnoException) => {
   if (error.code === "EPIPE") process.exit(0);
   throw error;
 });
 
-const VERSION = "1.20.0";
+const VERSION = "1.21.0";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
-function banner(): string {
-  return (process.stdout.columns ?? 80) >= 72 ? BANNER : COMPACT_BANNER;
+async function waitForEnter(prompt: string): Promise<void> {
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    await new Promise<void>((resolve) => {
+      rl.question(`${prompt} `, () => resolve());
+    });
+  } finally {
+    rl.close();
+  }
 }
 
-function header(moduleCount: number): string {
-  return [
-    banner(),
-    "",
-    `Cantarella Framework ${VERSION}`,
-    `Workspace: default | Modules: ${moduleCount} | External tools: not checked yet`,
-    "[i] Internal tools are up to date.",
-  ].join("\n");
+async function askQuestion(prompt: string): Promise<string> {
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    return await new Promise<string>((resolve) => {
+      rl.question(prompt, (answer) => resolve(answer));
+    });
+  } finally {
+    rl.close();
+  }
+}
+
+async function showGoodbye(): Promise<void> {
+  const columns = process.stdout.columns ?? 80;
+  const rows = process.stdout.rows ?? 24;
+  process.stdout.write("\x1b[2J\x1b[H");
+  process.stdout.write(`${goodbyeScreen(columns, rows, true)}\n`);
+  await new Promise((resolve) => setTimeout(resolve, 1200));
+  process.stdout.write("\x1b[2J\x1b[H");
+}
+
+async function runModuleInteractive(
+  loaded: LoadedModule,
+  target: string,
+  options: Record<string, string | number | boolean>,
+): Promise<number> {
+  for (const option of loaded.manifest.options ?? []) {
+    if (options[option.name] === undefined && option.default !== undefined) {
+      options[option.name] = option.default;
+    }
+  }
+  if (loaded.manifest.risk === "high" || loaded.manifest.risk === "critical") {
+    console.log("[i] High-risk module. Use only on systems you are authorized to test.");
+  }
+  const outcome = await runModule(ROOT, loaded, target, options, (event) => {
+    if (event.type === "progress") console.log(`[*] ${event.message}`);
+    if (event.type === "result") console.log(`[+] ${event.summary}`);
+    if (event.type === "finding") console.log(`[!] ${event.title}`);
+    if (event.type === "error") console.error(`[-] ${event.message}`);
+  });
+  console.log(outcome.summary);
+  console.log(`Results: ${outcome.resultsPath}`);
+  console.log(`Raw output: ${outcome.rawOutputPath}`);
+  return outcome.status === "completed" ? 0 : 1;
 }
 
 function printHelp(): void {
@@ -81,28 +140,92 @@ function printModules(modules: LoadedModule[]): void {
   }
 }
 
-async function interactive(modules: LoadedModule[]): Promise<void> {
-  const items = [
-    ...CATEGORIES.map((category) => ({
-      label: category.name,
-      hint: category.risk === "high" ? "high risk" : undefined,
-    })),
-    { label: "Update Tools" },
-    { label: "Exit" },
-  ];
-  const choice = await chooseFromMenu(items, header(modules.length));
-  if (choice < 0 || choice === items.length - 1) return;
-  if (choice === items.length - 2) {
-    console.log("[i] Internal tools are up to date.");
-    return;
-  }
-  const category = CATEGORIES[choice];
+async function categoryMenu(
+  modules: LoadedModule[],
+  category: { id: string; label: string },
+): Promise<boolean> {
+  // Returns true when the user asked to quit the whole app.
   const inCategory = modules.filter((module) => module.manifest.category === category.id);
-  console.log(category.name);
-  if (category.risk === "high") {
-    console.log("[i] High-risk branch. Use only on systems you are authorized to test.");
+  for (;;) {
+    const items = buildSubmenuItems(inCategory);
+    const header = `Category: ${category.label}\n${inCategory.length} modules`;
+    const choice = await chooseFromMenu(items, header);
+    if (choice === MENU_QUIT) return true;
+    if (choice === MENU_BACK || choice === items.length - 1) return false;
+    const loaded = inCategory[choice];
+    console.log(`${loaded.manifest.id} ${loaded.manifest.version}`);
+    console.log(loaded.manifest.description);
+    if (loaded.manifest.risk === "high" || loaded.manifest.risk === "critical") {
+      console.log("[i] High-risk module. Use only on systems you are authorized to test.");
+    }
+    const target = (await askQuestion("Target (empty to go back): ")).trim();
+    if (!target) continue;
+    await runModuleInteractive(loaded, target, {});
+    await waitForEnter("Press Enter to return to the menu.");
   }
-  printModules(inCategory);
+}
+
+async function interactive(modules: LoadedModule[]): Promise<void> {
+  const isTTY = Boolean(process.stdin.isTTY && process.stdout.isTTY);
+  kickOffBackgroundUpdateCheck(ROOT, VERSION, modules);
+  for (;;) {
+    const cache = await refreshUiCache(ROOT, VERSION, modules);
+    const headerFor = () =>
+      renderMainHeader({
+        version: VERSION,
+        modules: cache.modules,
+        tools: cache.tools,
+        update: cache.update.status,
+        columns: process.stdout.columns ?? 80,
+        color: isTTY,
+      });
+    const items = buildMainMenuItems();
+    const choice = await chooseFromMenu(items, headerFor);
+    if (choice === MENU_QUIT || choice === MENU_BACK || choice === items.length - 1) {
+      if (isTTY) await showGoodbye();
+      return;
+    }
+    if (choice < FEATURED_CATEGORIES.length) {
+      const quit = await categoryMenu(modules, FEATURED_CATEGORIES[choice]);
+      if (quit) {
+        if (isTTY) await showGoodbye();
+        return;
+      }
+      continue;
+    }
+    const label = items[choice].label;
+    if (label === "Help") {
+      console.log(helpScreen(VERSION));
+      await waitForEnter("Press Enter to return to the main menu.");
+      continue;
+    }
+    if (label === "Update") {
+      const status = await checkForUpdate(VERSION);
+      console.log(status.message);
+      await refreshUiCache(ROOT, VERSION, modules, {
+        update: { status: mapUpdateStatus(status), checked_at: new Date().toISOString() },
+      });
+      await waitForEnter("Press Enter to return to the main menu.");
+      continue;
+    }
+    if (label === "Settings") {
+      const cacheNow = (await readUiCache(ROOT)) ?? cache;
+      console.log(`Workspace: ${workspaceDir(ROOT)}`);
+      console.log(`Cache file: ${cachePath(ROOT)}`);
+      console.log(`Cache: ready (updated ${cacheNow.updated_at})`);
+      console.log(`Modules: ${cacheNow.modules.total} (fingerprint ${cacheNow.fingerprint})`);
+      console.log(`Update status: ${updateStatusText(cacheNow.update.status)}`);
+      const answer = (await askQuestion("Clear the cached banner and info? [y/N] "))
+        .trim()
+        .toLowerCase();
+      if (answer === "y" || answer === "yes") {
+        await clearUiCache(ROOT);
+        console.log("Cache cleared. It is rebuilt the next time the main menu opens.");
+      }
+      await waitForEnter("Press Enter to return to the main menu.");
+      continue;
+    }
+  }
 }
 
 function commandExists(command: string): Promise<boolean> {
@@ -116,6 +239,8 @@ function commandExists(command: string): Promise<boolean> {
 async function doctor(modules: LoadedModule[]): Promise<void> {
   console.log(`Node.js: ${process.version}`);
   console.log(`Modules found: ${modules.length}`);
+  let toolsReady = 0;
+  let toolsTotal = 0;
   for (const { manifest, directory } of modules) {
     const entry = path.join(directory, manifest.entry);
     let entryStatus = "missing";
@@ -127,13 +252,19 @@ async function doctor(modules: LoadedModule[]): Promise<void> {
     }
     console.log(`- ${manifest.id} ${manifest.version} (${manifest.kind}, entry ${entryStatus})`);
     for (const tool of manifest.external_tools ?? []) {
+      toolsTotal += 1;
       const ready = await commandExists(tool.command);
+      if (ready) toolsReady += 1;
       console.log(
         `  external tool: ${tool.name} (${tool.command}) ${ready ? "ready" : "not found"}`,
       );
       if (!ready && tool.install_hint) console.log(`    ${tool.install_hint}`);
     }
   }
+  await refreshUiCache(ROOT, VERSION, modules, {
+    tools: { ready: toolsReady, total: toolsTotal },
+  });
+  console.log(`[i] UI cache refreshed: ${toolsReady}/${toolsTotal} external tools ready.`);
 }
 
 async function main(argv: string[]): Promise<number> {
@@ -212,24 +343,7 @@ async function main(argv: string[]): Promise<number> {
         i += 1;
       }
     }
-    for (const option of loaded.manifest.options ?? []) {
-      if (options[option.name] === undefined && option.default !== undefined) {
-        options[option.name] = option.default;
-      }
-    }
-    if (loaded.manifest.risk === "high" || loaded.manifest.risk === "critical") {
-      console.log("[i] High-risk module. Use only on systems you are authorized to test.");
-    }
-    const outcome = await runModule(ROOT, loaded, target, options, (event) => {
-      if (event.type === "progress") console.log(`[*] ${event.message}`);
-      if (event.type === "result") console.log(`[+] ${event.summary}`);
-      if (event.type === "finding") console.log(`[!] ${event.title}`);
-      if (event.type === "error") console.error(`[-] ${event.message}`);
-    });
-    console.log(outcome.summary);
-    console.log(`Results: ${outcome.resultsPath}`);
-    console.log(`Raw output: ${outcome.rawOutputPath}`);
-    return outcome.status === "completed" ? 0 : 1;
+    return runModuleInteractive(loaded, target, options);
   }
   if (command === "history") {
     const history = await listHistory(ROOT);

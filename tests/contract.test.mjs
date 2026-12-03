@@ -1,11 +1,36 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile } from "node:fs/promises";
+import { mkdtemp, readFile, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { discoverModules, findModule, runModule } from "../packages/core/dist/index.js";
 import { validateManifest } from "../packages/module-sdk/dist/index.js";
+import {
+  BANNER,
+  COMPACT_BANNER,
+  GOODBYE_BANNER,
+  GOODBYE_COMPACT_BANNER,
+  PLAIN_BANNER,
+  centerLines,
+  selectBanner,
+  selectGoodbyeBanner,
+} from "../packages/cli/dist/banner.js";
+import {
+  buildMainMenuItems,
+  buildSubmenuItems,
+  goodbyeScreen,
+  helpScreen,
+  renderMainHeader,
+} from "../packages/cli/dist/ui.js";
+import {
+  cachePath,
+  clearUiCache,
+  fingerprintModules,
+  kickOffBackgroundUpdateCheck,
+  readUiCache,
+  refreshUiCache,
+} from "../packages/cli/dist/uicache.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -4243,5 +4268,247 @@ test("discovery finds the v1.20.0 modules", async () => {
     assert.ok(found, id);
     assert.equal(found.manifest.kind, "native");
   }
+  assert.ok(modules.length >= 186, `expected at least 186 modules, got ${modules.length}`);
+});
+
+test("banner picks the largest variant that fits the terminal", () => {
+  assert.equal(selectBanner(120), BANNER);
+  assert.equal(selectBanner(80), BANNER);
+  assert.equal(selectBanner(74), COMPACT_BANNER);
+  assert.equal(selectBanner(40), PLAIN_BANNER);
+  assert.equal(selectGoodbyeBanner(100), GOODBYE_BANNER);
+  assert.equal(selectGoodbyeBanner(40), GOODBYE_COMPACT_BANNER);
+  assert.equal(selectGoodbyeBanner(20), "GoodBye!");
+});
+
+test("banner staggers Framework so its F sits under the T of Cantarella", () => {
+  const lines = BANNER.split("\n");
+  assert.equal(lines.length, 10);
+  assert.ok(lines[1].includes("| |_"));
+  assert.equal(lines[1].indexOf("|", 8), lines[6].indexOf("|"));
+  assert.equal(lines[0].indexOf("_", 8), lines[5].indexOf("_____"));
+  const compact = COMPACT_BANNER.split("\n");
+  assert.equal(compact[1].indexOf("|", 8), compact[4].indexOf("|"));
+});
+
+test("centerLines pads the whole block uniformly", () => {
+  assert.deepEqual(centerLines(["ab", "abcd"], 10), ["   ab", "   abcd"]);
+  assert.deepEqual(centerLines(["ab", "abcd"], 3), ["ab", "abcd"]);
+});
+
+test("main header renders banner, dividers and info in order", () => {
+  const header = renderMainHeader({
+    version: "1.21.0",
+    modules: { total: 186, wrappers: 127, native: 59 },
+    tools: { ready: 42, total: 55 },
+    update: "up-to-date",
+    columns: 100,
+    color: true,
+  });
+  const plain = header.replace(/\x1b\[[0-9;]*m/g, "");
+  assert.ok(plain.indexOf("____") < plain.indexOf("Version: 1.21.0"));
+  assert.ok(plain.indexOf("Version: 1.21.0") < plain.indexOf("Author: 21xthSerenade"));
+  assert.ok(plain.indexOf("Author: 21xthSerenade") < plain.indexOf("Modules: 186 (127 wrappers, 59 native)"));
+  assert.ok(plain.indexOf("Modules:") < plain.indexOf("External tools: 42/55 ready"));
+  assert.ok(plain.indexOf("External tools:") < plain.indexOf("Update: Up to date"));
+  const dividers = plain.split("\n").filter((line) => /^-+$/.test(line));
+  assert.ok(dividers.length >= 2);
+  assert.ok(header.includes("\x1b[38;2;57;197;187m"));
+  assert.ok(!header.includes("\x1b[32m"));
+  const plainHeader = renderMainHeader({
+    version: "1.21.0",
+    modules: { total: 186, wrappers: 127, native: 59 },
+    tools: null,
+    update: "need-updates",
+    columns: 60,
+    color: false,
+  });
+  assert.ok(!plainHeader.includes("\x1b["));
+  assert.ok(plainHeader.includes("External tools: not checked yet (run canta doctor)"));
+  assert.ok(plainHeader.includes("Update: Need Updates"));
+  const unknownHeader = renderMainHeader({
+    version: "1.21.0",
+    modules: { total: 186, wrappers: 127, native: 59 },
+    tools: null,
+    update: "unknown",
+    columns: 60,
+    color: false,
+  });
+  assert.ok(unknownHeader.includes("Update: Unknown"));
+});
+
+test("main menu lists categories, then Help, Update, Settings, Exit", () => {
+  const labels = buildMainMenuItems().map((item) => item.label);
+  assert.deepEqual(labels, [
+    "Recon",
+    "Web",
+    "Network",
+    "OSINT",
+    "Exploitation",
+    "Forensics",
+    "Cloud",
+    "Blue Team",
+    "Help",
+    "Update",
+    "Settings",
+    "Exit",
+  ]);
+});
+
+test("submenu items end with Back and never Exit", () => {
+  const items = buildSubmenuItems([
+    { manifest: { id: "web/nikto", risk: "medium" } },
+    { manifest: { id: "web/wpscan", risk: "medium" } },
+  ]);
+  assert.deepEqual(items.map((item) => item.label), ["web/nikto", "web/wpscan", "Back"]);
+  assert.ok(!items.some((item) => item.label === "Exit"));
+  assert.equal(items[0].hint, "medium");
+});
+
+test("help screen shows keybindings without double hyphens", () => {
+  const help = helpScreen("1.21.0");
+  assert.ok(help.includes("Up / Down arrows"));
+  assert.ok(help.includes("Esc"));
+  assert.ok(help.includes("canta modules list"));
+  assert.ok(!help.includes("--"));
+  assert.ok(!help.includes("—"));
+});
+
+test("ui cache fingerprints the module set and refreshes on change", async () => {
+  const oldHome = process.env.CANTA_HOME;
+  process.env.CANTA_HOME = await mkdtemp(path.join(os.tmpdir(), "cantarella-cache-"));
+  try {
+    const modsA = [
+      { manifest: { id: "lab/hello", kind: "native" } },
+      { manifest: { id: "web/nikto", kind: "wrapper" } },
+    ];
+    const modsB = [...modsA, { manifest: { id: "web/wpscan", kind: "wrapper" } }];
+    assert.notEqual(fingerprintModules(modsA), fingerprintModules(modsB));
+    assert.equal(await readUiCache(root), null);
+    const first = await refreshUiCache(root, "1.21.0", modsA);
+    assert.equal(first.modules.total, 2);
+    assert.equal(first.modules.wrappers, 1);
+    assert.equal(first.modules.native, 1);
+    assert.equal(first.tools, null);
+    assert.equal(first.update.status, "unknown");
+    const rawBefore = await readFile(cachePath(root), "utf8");
+    const second = await refreshUiCache(root, "1.21.0", modsA);
+    assert.equal(await readFile(cachePath(root), "utf8"), rawBefore);
+    assert.equal(second.fingerprint, first.fingerprint);
+    const third = await refreshUiCache(root, "1.21.0", modsB);
+    assert.equal(third.modules.total, 3);
+    assert.notEqual(third.fingerprint, first.fingerprint);
+    assert.equal(await clearUiCache(root), true);
+    assert.equal(await readUiCache(root), null);
+  } finally {
+    if (oldHome === undefined) delete process.env.CANTA_HOME;
+    else process.env.CANTA_HOME = oldHome;
+  }
+});
+
+test("background update check refreshes the cached status without blocking", async () => {
+  const http = await import("node:http");
+  const server = http.createServer((req, res) => {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ version: "9.9.9" }));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const port = server.address().port;
+  const oldHome = process.env.CANTA_HOME;
+  const oldRegistry = process.env.CANTA_REGISTRY_URL;
+  process.env.CANTA_HOME = await mkdtemp(path.join(os.tmpdir(), "cantarella-update-"));
+  process.env.CANTA_REGISTRY_URL = `http://127.0.0.1:${port}/cantarella-framework/latest`;
+  try {
+    const mods = [{ manifest: { id: "lab/hello", kind: "native" } }];
+    await refreshUiCache(root, "1.21.0", mods);
+    kickOffBackgroundUpdateCheck(root, "1.21.0", mods);
+    let status = "unknown";
+    for (let i = 0; i < 30; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      const cache = await readUiCache(root);
+      if (cache && cache.update.status !== "unknown") {
+        status = cache.update.status;
+        break;
+      }
+    }
+    assert.equal(status, "need-updates");
+  } finally {
+    server.close();
+    if (oldHome === undefined) delete process.env.CANTA_HOME;
+    else process.env.CANTA_HOME = oldHome;
+    if (oldRegistry === undefined) delete process.env.CANTA_REGISTRY_URL;
+    else process.env.CANTA_REGISTRY_URL = oldRegistry;
+  }
+});
+
+test("background update check shows Unknown when the registry is unreachable", async () => {
+  const oldHome = process.env.CANTA_HOME;
+  const oldRegistry = process.env.CANTA_REGISTRY_URL;
+  process.env.CANTA_HOME = await mkdtemp(path.join(os.tmpdir(), "cantarella-offline-"));
+  process.env.CANTA_REGISTRY_URL = "http://127.0.0.1:1/cantarella-framework/latest";
+  try {
+    const mods = [{ manifest: { id: "lab/hello", kind: "native" } }];
+    await refreshUiCache(root, "1.21.0", mods);
+    kickOffBackgroundUpdateCheck(root, "1.21.0", mods);
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    const cache = await readUiCache(root);
+    assert.ok(cache);
+    assert.equal(cache.update.status, "unknown");
+    assert.ok(cache.update.checked_at);
+  } finally {
+    if (oldHome === undefined) delete process.env.CANTA_HOME;
+    else process.env.CANTA_HOME = oldHome;
+    if (oldRegistry === undefined) delete process.env.CANTA_REGISTRY_URL;
+    else process.env.CANTA_REGISTRY_URL = oldRegistry;
+  }
+});
+
+test("goodbye screen centers the GoodBye art", () => {
+  const screen = goodbyeScreen(100, 30, false);
+  const lines = screen.split("\n");
+  assert.equal(lines[0], "");
+  assert.ok(screen.includes("Thanks for using Cantarella Framework."));
+  assert.ok(screen.includes("|___/"));
+  const artLine = lines.find((line) => line.includes("____"));
+  assert.ok(artLine.startsWith(" "));
+  const colored = goodbyeScreen(100, 30, true);
+  assert.ok(colored.includes("\x1b[38;2;57;197;187m"));
+  assert.ok(!colored.includes("\x1b[32m"));
+});
+
+test("postinstall creates the workspace and prints next steps", async () => {
+  const { execFile } = await import("node:child_process");
+  const home = await mkdtemp(path.join(os.tmpdir(), "cantarella-home-"));
+  const run = (args, env) =>
+    new Promise((resolve, reject) => {
+      execFile(args[0], args.slice(1), { cwd: root, env }, (error, stdout, stderr) => {
+        if (error) reject(Object.assign(error, { stdout, stderr }));
+        else resolve({ stdout, stderr });
+      });
+    });
+  const { stdout } = await run(["node", path.join(root, "scripts/postinstall.mjs")], {
+    ...process.env,
+    HOME: home,
+  });
+  assert.ok(stdout.includes("canta"));
+  assert.ok(stdout.includes("canta doctor"));
+  assert.ok(!stdout.includes("--"));
+  await stat(path.join(home, ".cantarella", "cache"));
+  await stat(path.join(home, ".cantarella", "runs"));
+});
+
+test("cli reports version 1.21.0", async () => {
+  const { execFile } = await import("node:child_process");
+  const out = await new Promise((resolve, reject) => {
+    execFile("node", [path.join(root, "packages/cli/dist/cli.js"), "--version"], (error, stdout) => {
+      if (error) reject(error);
+      else resolve(stdout);
+    });
+  });
+  assert.equal(out.trim(), "1.21.0");
+});
+
+test("discovery still finds at least 186 modules in 1.21.0", async () => {
+  const modules = await discoverModules(root);
   assert.ok(modules.length >= 186, `expected at least 186 modules, got ${modules.length}`);
 });

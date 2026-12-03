@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.21.0
+
+- CLI redesign: Miku teal banner and info block on the main menu only, with a staggered Cantarella Framework banner that follows the terminal width, arrow key navigation, Help, Update, Settings and Exit items, Back only submenus, a centered GoodBye exit screen, cached banner and info with background update checks, and a postinstall step that prepares the default workspace. No new modules.
+
 ## 1.20.0
 
 - New modules: Foremost file carving, Sigma rule conversion, Hayabusa timeline building, Chainsaw threat hunting, Velociraptor export import, Qualys report import, OpenSCAP compliance evaluation, ausearch audit log search, DOCX export, PDF export, BeEF version check, Sliver version check, Covenant version check, and Mythic status check. All tools named in the concept map are now covered.
