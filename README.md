@@ -215,7 +215,7 @@ Browse the full list with `canta modules list` or `canta modules info <id>`.
 
 ### Wrappers and native modules
 
-- **Wrappers (127)** run a mature external tool and normalize its output into Cantarella events. The tool is declared in the module manifest, detected by `canta doctor`, and never installed, bundled, or updated by the framework.
+- **Wrappers (127)** run a mature external tool and normalize its output into Cantarella events. The tool is declared in the module manifest, detected by `canta doctor`, and installed only when you ask for it with `canta install`. It is never bundled with the framework.
 - **Native modules (59)** are written for Cantarella. They do the work themselves, usually by calling a local API or a small local implementation, and need no external binary.
 
 ### The contract
@@ -278,7 +278,7 @@ canta diff <older-run> <newer-run>
 Read the full model in [docs/security-model.md](docs/security-model.md). The short version:
 
 - Modules run as **local child processes**. A module gets one JSON request on stdin and answers with JSON Lines on stdout.
-- **External tools are never bundled or updated** by Cantarella. You install them through your system package manager, and `canta doctor` only reports whether they are present.
+- **External tools are never bundled** with Cantarella. Install them with `canta install` when you want them, or through your system package manager, and update them with `canta update tools`. `canta doctor` reports whether they are present.
 - The **GUI is local only**. It binds to `127.0.0.1`, rejects non-local Host headers, cross-origin requests, and non-JSON run requests, and only accepts connections from the same device. Do not expose or deploy it publicly.
 - **No login, no accounts, no telemetry.** There is nothing to sign in to and nothing leaves your machine.
 - **Risk labels are informative.** They tell you what a category or module can do. They do not add blocking steps.

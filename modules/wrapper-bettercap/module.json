@@ -14,7 +14,7 @@
           "package": "bettercap",
           "fallback": {
             "source": "go",
-            "module": "github.com/bettercap/bettercap@latest"
+            "module": "github.com/bettercap/bettercap"
           }
         },
         "macos": {

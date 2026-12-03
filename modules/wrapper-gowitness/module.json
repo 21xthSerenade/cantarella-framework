@@ -11,19 +11,19 @@
       "install": {
         "linux": {
           "source": "go",
-          "module": "github.com/sensepost/gowitness@latest"
+          "module": "github.com/sensepost/gowitness"
         },
         "macos": {
           "source": "go",
-          "module": "github.com/sensepost/gowitness@latest"
+          "module": "github.com/sensepost/gowitness"
         },
         "termux": {
           "source": "go",
-          "module": "github.com/sensepost/gowitness@latest"
+          "module": "github.com/sensepost/gowitness"
         },
         "wsl": {
           "source": "go",
-          "module": "github.com/sensepost/gowitness@latest"
+          "module": "github.com/sensepost/gowitness"
         },
         "warning": "Needs Chrome or Chromium for screenshots."
       }

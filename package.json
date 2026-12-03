@@ -19,7 +19,7 @@
     "release:notes": "node scripts/release-notes.mjs"
   },
   "type": "module",
-  "version": "1.23.0",
+  "version": "1.23.1",
   "workspaces": [
     "packages/*"
   ],

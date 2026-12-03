@@ -84,6 +84,9 @@ canta modules install <path>
 canta modules install npm:<package>
 canta modules verify [id]
 canta modules create <id>
+canta install [tool...]
+canta install --category <category>
+canta install --all
 canta run <id> --target <target>
 canta doctor
 canta history
@@ -106,6 +109,20 @@ canta modules verify
 canta modules verify recon/my-module
 canta modules create recon/my-module --template python
 ```
+
+### Install tools
+
+`canta install` installs the external tools the wrapper modules need. `canta pkg` is the same command under a shorter name. You can also open the same picker from the main menu item **Install tools**. Every tool shows its exact install source before anything runs (for example `nuclei <- Go`, `nmap <- brew`), and every command is shown and confirmed first. Nothing is installed silently, and privileged steps are never run without explicit confirmation.
+
+```bash
+canta install                  # open the interactive picker
+canta install nuclei httpx     # install tools by command name
+canta install --category recon # install the tools of one category
+canta install --all            # install all missing tools (can be large)
+canta pkg nuclei               # same as canta install
+```
+
+Installs work on Linux, macOS, and Termux. On Windows, Cantarella installs inside WSL only: if WSL is missing it guides you to install WSL with Kali or Ubuntu first, and the install then runs inside WSL exactly like Linux. Tools that need real hardware (wifi tools), a GPU, a commercial license, or an API key say so in the picker before you install them. Wifi tools do not work in WSL, in a virtual machine, or in Termux, because they need direct access to a wifi adapter. Tools installed by `canta` are recorded in the workspace, so `canta update tools` knows what to update, and GitHub release binaries are verified against their published checksums where the project publishes them.
 
 ### Runs, history, and reports
 
@@ -130,7 +147,7 @@ canta update core
 canta update core --check
 ```
 
-`update tools` checks the internal tools for updates. `update core` updates Cantarella itself from npm. `--check` only checks whether an update exists.
+`update tools` updates the tools installed by `canta install` through their recorded install source. `canta update tools --all` updates every detected tool that has a recipe. `update core` updates Cantarella itself from npm. `--check` only checks whether an update exists.
 
 ## Tips
 

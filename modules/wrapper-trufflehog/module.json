@@ -35,7 +35,7 @@
         },
         "termux": {
           "source": "go",
-          "module": "github.com/trufflesecurity/trufflehog/v3@latest"
+          "module": "github.com/trufflesecurity/trufflehog/v3"
         },
         "wsl": {
           "source": "github",

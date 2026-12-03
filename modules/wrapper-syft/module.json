@@ -35,7 +35,7 @@
         },
         "termux": {
           "source": "go",
-          "module": "github.com/anchore/syft/cmd/syft@latest"
+          "module": "github.com/anchore/syft/cmd/syft"
         },
         "wsl": {
           "source": "github",

@@ -14,7 +14,7 @@
           "package": "katana",
           "fallback": {
             "source": "go",
-            "module": "github.com/projectdiscovery/katana/cmd/katana@latest"
+            "module": "github.com/projectdiscovery/katana/cmd/katana"
           }
         },
         "macos": {
@@ -22,19 +22,19 @@
           "package": "katana",
           "fallback": {
             "source": "go",
-            "module": "github.com/projectdiscovery/katana/cmd/katana@latest"
+            "module": "github.com/projectdiscovery/katana/cmd/katana"
           }
         },
         "termux": {
           "source": "go",
-          "module": "github.com/projectdiscovery/katana/cmd/katana@latest"
+          "module": "github.com/projectdiscovery/katana/cmd/katana"
         },
         "wsl": {
           "source": "apt",
           "package": "katana",
           "fallback": {
             "source": "go",
-            "module": "github.com/projectdiscovery/katana/cmd/katana@latest"
+            "module": "github.com/projectdiscovery/katana/cmd/katana"
           }
         }
       }

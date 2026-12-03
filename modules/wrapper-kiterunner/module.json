@@ -11,19 +11,19 @@
       "install": {
         "linux": {
           "source": "go",
-          "module": "github.com/assetnote/kiterunner@latest"
+          "module": "github.com/assetnote/kiterunner"
         },
         "macos": {
           "source": "go",
-          "module": "github.com/assetnote/kiterunner@latest"
+          "module": "github.com/assetnote/kiterunner"
         },
         "termux": {
           "source": "go",
-          "module": "github.com/assetnote/kiterunner@latest"
+          "module": "github.com/assetnote/kiterunner"
         },
         "wsl": {
           "source": "go",
-          "module": "github.com/assetnote/kiterunner@latest"
+          "module": "github.com/assetnote/kiterunner"
         }
       }
     }

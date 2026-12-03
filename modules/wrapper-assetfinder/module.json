@@ -11,19 +11,19 @@
       "install": {
         "linux": {
           "source": "go",
-          "module": "github.com/tomnomnom/assetfinder@latest"
+          "module": "github.com/tomnomnom/assetfinder"
         },
         "macos": {
           "source": "go",
-          "module": "github.com/tomnomnom/assetfinder@latest"
+          "module": "github.com/tomnomnom/assetfinder"
         },
         "termux": {
           "source": "go",
-          "module": "github.com/tomnomnom/assetfinder@latest"
+          "module": "github.com/tomnomnom/assetfinder"
         },
         "wsl": {
           "source": "go",
-          "module": "github.com/tomnomnom/assetfinder@latest"
+          "module": "github.com/tomnomnom/assetfinder"
         }
       }
     }

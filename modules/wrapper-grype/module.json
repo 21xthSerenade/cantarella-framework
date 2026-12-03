@@ -35,7 +35,7 @@
         },
         "termux": {
           "source": "go",
-          "module": "github.com/anchore/grype/cmd/grype@latest"
+          "module": "github.com/anchore/grype/cmd/grype"
         },
         "wsl": {
           "source": "github",

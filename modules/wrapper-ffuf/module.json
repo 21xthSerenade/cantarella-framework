@@ -29,7 +29,7 @@
           "package": "ffuf",
           "fallback": {
             "source": "go",
-            "module": "github.com/ffuf/ffuf/v2@latest"
+            "module": "github.com/ffuf/ffuf/v2"
           }
         },
         "macos": {
@@ -37,19 +37,19 @@
           "package": "ffuf",
           "fallback": {
             "source": "go",
-            "module": "github.com/ffuf/ffuf/v2@latest"
+            "module": "github.com/ffuf/ffuf/v2"
           }
         },
         "termux": {
           "source": "go",
-          "module": "github.com/ffuf/ffuf/v2@latest"
+          "module": "github.com/ffuf/ffuf/v2"
         },
         "wsl": {
           "source": "apt",
           "package": "ffuf",
           "fallback": {
             "source": "go",
-            "module": "github.com/ffuf/ffuf/v2@latest"
+            "module": "github.com/ffuf/ffuf/v2"
           }
         }
       }

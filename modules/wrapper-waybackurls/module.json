@@ -11,19 +11,19 @@
       "install": {
         "linux": {
           "source": "go",
-          "module": "github.com/tomnomnom/waybackurls@latest"
+          "module": "github.com/tomnomnom/waybackurls"
         },
         "macos": {
           "source": "go",
-          "module": "github.com/tomnomnom/waybackurls@latest"
+          "module": "github.com/tomnomnom/waybackurls"
         },
         "termux": {
           "source": "go",
-          "module": "github.com/tomnomnom/waybackurls@latest"
+          "module": "github.com/tomnomnom/waybackurls"
         },
         "wsl": {
           "source": "go",
-          "module": "github.com/tomnomnom/waybackurls@latest"
+          "module": "github.com/tomnomnom/waybackurls"
         }
       }
     }

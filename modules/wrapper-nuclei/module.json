@@ -14,7 +14,7 @@
           "package": "nuclei",
           "fallback": {
             "source": "go",
-            "module": "github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest"
+            "module": "github.com/projectdiscovery/nuclei/v3/cmd/nuclei"
           }
         },
         "macos": {
@@ -22,19 +22,19 @@
           "package": "nuclei",
           "fallback": {
             "source": "go",
-            "module": "github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest"
+            "module": "github.com/projectdiscovery/nuclei/v3/cmd/nuclei"
           }
         },
         "termux": {
           "source": "go",
-          "module": "github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest"
+          "module": "github.com/projectdiscovery/nuclei/v3/cmd/nuclei"
         },
         "wsl": {
           "source": "apt",
           "package": "nuclei",
           "fallback": {
             "source": "go",
-            "module": "github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest"
+            "module": "github.com/projectdiscovery/nuclei/v3/cmd/nuclei"
           }
         }
       }

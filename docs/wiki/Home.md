@@ -17,7 +17,7 @@ Welcome to the Cantarella Framework wiki. Cantarella is a modular security frame
 
 ## Quick facts
 
-- **Version**: 1.23.0
+- **Version**: 1.23.1
 - **Modules**: 186 (127 wrappers, 59 native)
 - **Categories**: 22
 - **License**: Apache 2.0

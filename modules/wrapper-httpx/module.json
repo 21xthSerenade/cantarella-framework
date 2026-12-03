@@ -14,7 +14,7 @@
           "package": "httpx",
           "fallback": {
             "source": "go",
-            "module": "github.com/projectdiscovery/httpx/cmd/httpx@latest"
+            "module": "github.com/projectdiscovery/httpx/cmd/httpx"
           }
         },
         "macos": {
@@ -22,19 +22,19 @@
           "package": "httpx",
           "fallback": {
             "source": "go",
-            "module": "github.com/projectdiscovery/httpx/cmd/httpx@latest"
+            "module": "github.com/projectdiscovery/httpx/cmd/httpx"
           }
         },
         "termux": {
           "source": "go",
-          "module": "github.com/projectdiscovery/httpx/cmd/httpx@latest"
+          "module": "github.com/projectdiscovery/httpx/cmd/httpx"
         },
         "wsl": {
           "source": "apt",
           "package": "httpx",
           "fallback": {
             "source": "go",
-            "module": "github.com/projectdiscovery/httpx/cmd/httpx@latest"
+            "module": "github.com/projectdiscovery/httpx/cmd/httpx"
           }
         }
       }

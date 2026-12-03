@@ -14,7 +14,7 @@
           "package": "subfinder",
           "fallback": {
             "source": "go",
-            "module": "github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest"
+            "module": "github.com/projectdiscovery/subfinder/v2/cmd/subfinder"
           }
         },
         "macos": {
@@ -22,19 +22,19 @@
           "package": "subfinder",
           "fallback": {
             "source": "go",
-            "module": "github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest"
+            "module": "github.com/projectdiscovery/subfinder/v2/cmd/subfinder"
           }
         },
         "termux": {
           "source": "go",
-          "module": "github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest"
+          "module": "github.com/projectdiscovery/subfinder/v2/cmd/subfinder"
         },
         "wsl": {
           "source": "apt",
           "package": "subfinder",
           "fallback": {
             "source": "go",
-            "module": "github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest"
+            "module": "github.com/projectdiscovery/subfinder/v2/cmd/subfinder"
           }
         }
       }

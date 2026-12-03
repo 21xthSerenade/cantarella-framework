@@ -297,6 +297,14 @@ const PREREQUISITE_GUIDANCE: Record<string, string> = {
     "Install Rust from rustup.rs first, then run canta install again. The Rust installer is a script download and is never run automatically.",
 };
 
+// A Go module path must not already carry a version: the builder adds
+// @latest itself. Some manifests shipped with @latest in the module
+// field (v1.23.0), and third party modules can make the same mistake,
+// so strip it defensively instead of building "module@latest@latest".
+export function stripGoModuleVersion(module: string): string {
+  return module.endsWith("@latest") ? module.slice(0, -"@latest".length) : module;
+}
+
 // Build the exact commands that install one tool with one step.
 // Nothing runs here; the caller shows these to the user first.
 export function buildInstallCommands(step: InstallStep, platform: PlatformInfo): PlannedCommands {
@@ -321,7 +329,7 @@ export function buildInstallCommands(step: InstallStep, platform: PlatformInfo):
       };
     case "go":
       return {
-        commands: [["go", "install", `${step.module ?? ""}@latest`]],
+        commands: [["go", "install", `${stripGoModuleVersion(step.module ?? "")}@latest`]],
         needsSudo: false,
         prerequisite: PREREQUISITE_INSTALL.go[platform.key] ?? null,
       };
@@ -372,7 +380,7 @@ export function buildUpdateCommands(
     case "pkg":
       return [["pkg", "install", "-y", record.package ?? ""]];
     case "go":
-      return [["go", "install", `${record.module ?? ""}@latest`]];
+      return [["go", "install", `${stripGoModuleVersion(record.module ?? "")}@latest`]];
     case "pipx":
       return [["pipx", "upgrade", record.package ?? ""]];
     case "gem":

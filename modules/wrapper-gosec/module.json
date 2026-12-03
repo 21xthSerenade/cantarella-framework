@@ -11,19 +11,19 @@
       "install": {
         "linux": {
           "source": "go",
-          "module": "github.com/securego/gosec/v2/cmd/gosec@latest"
+          "module": "github.com/securego/gosec/v2/cmd/gosec"
         },
         "macos": {
           "source": "go",
-          "module": "github.com/securego/gosec/v2/cmd/gosec@latest"
+          "module": "github.com/securego/gosec/v2/cmd/gosec"
         },
         "termux": {
           "source": "go",
-          "module": "github.com/securego/gosec/v2/cmd/gosec@latest"
+          "module": "github.com/securego/gosec/v2/cmd/gosec"
         },
         "wsl": {
           "source": "go",
-          "module": "github.com/securego/gosec/v2/cmd/gosec@latest"
+          "module": "github.com/securego/gosec/v2/cmd/gosec"
         }
       }
     }

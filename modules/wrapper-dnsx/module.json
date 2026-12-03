@@ -14,7 +14,7 @@
           "package": "dnsx",
           "fallback": {
             "source": "go",
-            "module": "github.com/projectdiscovery/dnsx/cmd/dnsx@latest"
+            "module": "github.com/projectdiscovery/dnsx/cmd/dnsx"
           }
         },
         "macos": {
@@ -22,19 +22,19 @@
           "package": "dnsx",
           "fallback": {
             "source": "go",
-            "module": "github.com/projectdiscovery/dnsx/cmd/dnsx@latest"
+            "module": "github.com/projectdiscovery/dnsx/cmd/dnsx"
           }
         },
         "termux": {
           "source": "go",
-          "module": "github.com/projectdiscovery/dnsx/cmd/dnsx@latest"
+          "module": "github.com/projectdiscovery/dnsx/cmd/dnsx"
         },
         "wsl": {
           "source": "apt",
           "package": "dnsx",
           "fallback": {
             "source": "go",
-            "module": "github.com/projectdiscovery/dnsx/cmd/dnsx@latest"
+            "module": "github.com/projectdiscovery/dnsx/cmd/dnsx"
           }
         }
       }

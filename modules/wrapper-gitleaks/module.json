@@ -39,7 +39,7 @@
         },
         "termux": {
           "source": "go",
-          "module": "github.com/gitleaks/gitleaks/v8@latest"
+          "module": "github.com/gitleaks/gitleaks/v8"
         },
         "wsl": {
           "source": "apt",

@@ -11,19 +11,19 @@
       "install": {
         "linux": {
           "source": "go",
-          "module": "github.com/lc/gau/v2/cmd/gau@latest"
+          "module": "github.com/lc/gau/v2/cmd/gau"
         },
         "macos": {
           "source": "go",
-          "module": "github.com/lc/gau/v2/cmd/gau@latest"
+          "module": "github.com/lc/gau/v2/cmd/gau"
         },
         "termux": {
           "source": "go",
-          "module": "github.com/lc/gau/v2/cmd/gau@latest"
+          "module": "github.com/lc/gau/v2/cmd/gau"
         },
         "wsl": {
           "source": "go",
-          "module": "github.com/lc/gau/v2/cmd/gau@latest"
+          "module": "github.com/lc/gau/v2/cmd/gau"
         }
       }
     }

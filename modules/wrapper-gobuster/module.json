@@ -31,7 +31,7 @@
         },
         "termux": {
           "source": "go",
-          "module": "github.com/OJ/gobuster/v3@latest"
+          "module": "github.com/OJ/gobuster/v3"
         },
         "wsl": {
           "source": "apt",

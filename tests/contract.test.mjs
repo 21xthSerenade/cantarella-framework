@@ -59,6 +59,7 @@ import {
   installTools,
   resolveInstallStep,
   sourceLabel,
+  stripGoModuleVersion,
   updateTools,
 } from "../packages/cli/dist/install-tools.js";
 
@@ -4592,7 +4593,7 @@ test("first run creates the runtime workspace without an install script", async 
       },
     );
   });
-  assert.equal(out.trim(), "1.23.0");
+  assert.equal(out.trim(), "1.23.1");
   await stat(path.join(home, "cache"));
   await stat(path.join(home, "runs"));
   const pkg = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
@@ -4600,7 +4601,7 @@ test("first run creates the runtime workspace without an install script", async 
   assert.ok(!pkg.files.includes("scripts/postinstall.mjs"));
 });
 
-test("cli reports version 1.23.0", async () => {
+test("cli reports version 1.23.1", async () => {
   const { execFile } = await import("node:child_process");
   const out = await new Promise((resolve, reject) => {
     execFile("node", [path.join(root, "packages/cli/dist/cli.js"), "--version"], (error, stdout) => {
@@ -4608,10 +4609,10 @@ test("cli reports version 1.23.0", async () => {
       else resolve(stdout);
     });
   });
-  assert.equal(out.trim(), "1.23.0");
+  assert.equal(out.trim(), "1.23.1");
 });
 
-test("discovery still finds at least 186 modules in 1.23.0", async () => {
+test("discovery still finds at least 186 modules in 1.23.1", async () => {
   const modules = await discoverModules(root);
   assert.ok(modules.length >= 186, `expected at least 186 modules, got ${modules.length}`);
 });
@@ -5395,6 +5396,70 @@ test("update command builder covers every source", () => {
   ]);
   assert.deepEqual(buildUpdateCommands({ source: "github", repo: "x/y" }, LINUX), []);
   assert.deepEqual(buildUpdateCommands({ source: "manual", note: "do it yourself" }, LINUX), []);
+});
+
+// Go install builder never doubles @latest (v1.23.1 regression: v1.23.0
+// manifests shipped Go module fields already ending in @latest, while
+// the builders appended @latest themselves, producing module@latest@latest).
+test("go install builder strips a trailing @latest from the module path", () => {
+  assert.equal(
+    stripGoModuleVersion("github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest"),
+    "github.com/projectdiscovery/nuclei/v3/cmd/nuclei",
+  );
+  assert.equal(
+    stripGoModuleVersion("github.com/projectdiscovery/nuclei/v3/cmd/nuclei"),
+    "github.com/projectdiscovery/nuclei/v3/cmd/nuclei",
+  );
+  assert.deepEqual(
+    buildInstallCommands(
+      { source: "go", module: "github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest" },
+      LINUX,
+    ).commands,
+    [["go", "install", "github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest"]],
+  );
+  assert.deepEqual(
+    buildUpdateCommands(
+      { source: "go", module: "github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest" },
+      LINUX,
+    ),
+    [["go", "install", "github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest"]],
+  );
+});
+
+test("no repo go module field ends in @latest", async () => {
+  const modules = await discoverModules(root);
+  const bad = [];
+  const walk = (value, where) => {
+    if (Array.isArray(value)) {
+      value.forEach((entry, index) => walk(entry, `${where}[${index}]`));
+      return;
+    }
+    if (value !== null && typeof value === "object") {
+      if (value.source === "go" && typeof value.module === "string") {
+        if (value.module.endsWith("@latest")) bad.push(`${where}: ${value.module}`);
+      }
+      for (const [key, entry] of Object.entries(value)) walk(entry, `${where}.${key}`);
+    }
+  };
+  for (const { manifest } of modules) {
+    for (const tool of manifest.external_tools ?? []) {
+      walk(tool.install, `${manifest.id}/${tool.command}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
+test("real nuclei recipe on Termux builds a single @latest go install command", async () => {
+  const modules = await discoverModules(root);
+  const tools = collectInstallableTools(modules);
+  const nuclei = tools.find((tool) => tool.command === "nuclei");
+  assert.ok(nuclei, "nuclei missing from the picker");
+  const resolved = resolveInstallStep(nuclei, TERMUX);
+  assert.equal(resolved.kind, "step");
+  const built = buildInstallCommands(resolved.step, TERMUX);
+  assert.deepEqual(built.commands, [
+    ["go", "install", "github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest"],
+  ]);
 });
 
 test("install flow installs, records, skips failures and continues", async () => {

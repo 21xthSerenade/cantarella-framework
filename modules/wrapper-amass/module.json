@@ -14,7 +14,7 @@
           "package": "amass",
           "fallback": {
             "source": "go",
-            "module": "github.com/owasp-amass/amass/v4/cmd/amass@latest"
+            "module": "github.com/owasp-amass/amass/v4/cmd/amass"
           }
         },
         "macos": {
@@ -22,19 +22,19 @@
           "package": "amass",
           "fallback": {
             "source": "go",
-            "module": "github.com/owasp-amass/amass/v4/cmd/amass@latest"
+            "module": "github.com/owasp-amass/amass/v4/cmd/amass"
           }
         },
         "termux": {
           "source": "go",
-          "module": "github.com/owasp-amass/amass/v4/cmd/amass@latest"
+          "module": "github.com/owasp-amass/amass/v4/cmd/amass"
         },
         "wsl": {
           "source": "apt",
           "package": "amass",
           "fallback": {
             "source": "go",
-            "module": "github.com/owasp-amass/amass/v4/cmd/amass@latest"
+            "module": "github.com/owasp-amass/amass/v4/cmd/amass"
           }
         }
       }
