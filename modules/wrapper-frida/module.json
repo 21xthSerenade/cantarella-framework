@@ -1,0 +1,21 @@
+{
+  "category": "mobile",
+  "core_api": "^0.1.0",
+  "description": "Lists processes on a connected device with frida-ps and reports them.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "frida-ps",
+      "install_hint": "Install frida-tools from your distribution packages or with pipx install frida-tools.",
+      "name": "frida-ps"
+    }
+  ],
+  "id": "mobile/frida",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "frida-ps",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

@@ -1,0 +1,34 @@
+{
+  "category": "internal",
+  "core_api": "^0.1.0",
+  "description": "Requests Kerberos AS-REP hashes with Impacket GetNPUsers and reports the accounts that answered.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "GetNPUsers.py",
+      "install_hint": "Install Impacket from your distribution packages or with pipx install impacket.",
+      "name": "Impacket GetNPUsers"
+    }
+  ],
+  "id": "internal/impacket",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Impacket GetNPUsers",
+  "options": [
+    {
+      "default": "WORKGROUP",
+      "description": "Domain to query.",
+      "name": "domain",
+      "type": "string"
+    },
+    {
+      "default": "guest",
+      "description": "Username to request an AS-REP hash for.",
+      "name": "user",
+      "type": "string"
+    }
+  ],
+  "risk": "medium",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

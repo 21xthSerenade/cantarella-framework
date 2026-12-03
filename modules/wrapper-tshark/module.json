@@ -1,0 +1,21 @@
+{
+  "category": "network",
+  "core_api": "^0.1.0",
+  "description": "Reads packets from a capture file with tshark and reports the traffic it found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "tshark",
+      "install_hint": "Install tshark from your distribution packages (wireshark-cli or tshark).",
+      "name": "tshark"
+    }
+  ],
+  "id": "network/tshark",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "tshark",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

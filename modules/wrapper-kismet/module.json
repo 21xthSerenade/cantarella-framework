@@ -1,0 +1,21 @@
+{
+  "category": "wireless",
+  "core_api": "^0.1.0",
+  "description": "Extracts devices from a Kismet capture database with kismetdb and reports them.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "kismetdb",
+      "install_hint": "Install kismetdb from your distribution packages (kismet).",
+      "name": "kismetdb"
+    }
+  ],
+  "id": "wireless/kismet",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Kismet",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

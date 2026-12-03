@@ -1,0 +1,21 @@
+{
+  "category": "recon",
+  "core_api": "^0.1.0",
+  "description": "Runs a SpiderFoot scan on a target and reports the events it found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "spiderfoot",
+      "install_hint": "Install SpiderFoot from your distribution packages or with pipx install spiderfoot.",
+      "name": "SpiderFoot"
+    }
+  ],
+  "id": "recon/spiderfoot",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "SpiderFoot",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

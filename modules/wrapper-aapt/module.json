@@ -1,0 +1,21 @@
+{
+  "category": "mobile",
+  "core_api": "^0.1.0",
+  "description": "Reads APK metadata with aapt and reports the package, version, and permissions.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "aapt",
+      "install_hint": "Install aapt from your distribution packages (Android SDK build-tools).",
+      "name": "aapt"
+    }
+  ],
+  "id": "mobile/aapt",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "aapt",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

@@ -1,0 +1,40 @@
+{
+  "category": "password",
+  "core_api": "^0.1.0",
+  "description": "Builds a targeted wordlist from profile details with CUPP and reports it.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "cupp",
+      "install_hint": "Install CUPP from your distribution packages or the CUPP repository.",
+      "name": "CUPP"
+    }
+  ],
+  "id": "password/cupp",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "CUPP",
+  "options": [
+    {
+      "default": "",
+      "description": "First name for the profile.",
+      "name": "name",
+      "type": "string"
+    },
+    {
+      "default": "",
+      "description": "Surname for the profile.",
+      "name": "surname",
+      "type": "string"
+    },
+    {
+      "default": "",
+      "description": "Birthdate for the profile (DDMMYYYY).",
+      "name": "birthdate",
+      "type": "string"
+    }
+  ],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

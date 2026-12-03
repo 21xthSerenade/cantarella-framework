@@ -1,0 +1,21 @@
+{
+  "category": "wireless",
+  "core_api": "^0.1.0",
+  "description": "Probes the local network with Bettercap and reports the hosts it found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "bettercap",
+      "install_hint": "Install Bettercap from your distribution packages or the Bettercap releases.",
+      "name": "Bettercap"
+    }
+  ],
+  "id": "wireless/bettercap",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Bettercap",
+  "options": [],
+  "risk": "medium",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

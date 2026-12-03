@@ -1,0 +1,40 @@
+{
+  "category": "internal",
+  "core_api": "^0.1.0",
+  "description": "Dumps domain users with ldapdomaindump and reports the accounts it found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "ldapdomaindump",
+      "install_hint": "Install ldapdomaindump from your distribution packages or with pipx install ldapdomaindump.",
+      "name": "ldapdomaindump"
+    }
+  ],
+  "id": "internal/ldapdomaindump",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "ldapdomaindump",
+  "options": [
+    {
+      "default": "WORKGROUP",
+      "description": "Domain to dump.",
+      "name": "domain",
+      "type": "string"
+    },
+    {
+      "default": "",
+      "description": "Username for the LDAP bind.",
+      "name": "user",
+      "type": "string"
+    },
+    {
+      "default": "",
+      "description": "Password for the LDAP bind.",
+      "name": "password",
+      "type": "string"
+    }
+  ],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

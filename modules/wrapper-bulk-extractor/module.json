@@ -1,0 +1,21 @@
+{
+  "category": "forensics",
+  "core_api": "^0.1.0",
+  "description": "Carves emails and URLs from a disk image with bulk_extractor and reports what it found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "bulk_extractor",
+      "install_hint": "Install bulk_extractor from your distribution packages.",
+      "name": "bulk_extractor"
+    }
+  ],
+  "id": "forensics/bulk-extractor",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "bulk_extractor",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

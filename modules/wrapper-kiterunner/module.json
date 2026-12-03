@@ -1,0 +1,21 @@
+{
+  "category": "api",
+  "core_api": "^0.1.0",
+  "description": "Discovers API routes on a target with Kiterunner and reports them.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "kr",
+      "install_hint": "Install Kiterunner from your distribution packages or the Kiterunner releases.",
+      "name": "Kiterunner"
+    }
+  ],
+  "id": "api/kiterunner",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Kiterunner",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

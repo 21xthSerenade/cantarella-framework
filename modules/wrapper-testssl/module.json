@@ -1,0 +1,21 @@
+{
+  "category": "web",
+  "core_api": "^0.1.0",
+  "description": "Audits a TLS server with testssl.sh and reports the findings.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "testssl.sh",
+      "install_hint": "Install testssl.sh from your distribution packages or the testssl.sh releases.",
+      "name": "testssl.sh"
+    }
+  ],
+  "id": "web/testssl",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "testssl.sh",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

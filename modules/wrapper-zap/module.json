@@ -1,0 +1,21 @@
+{
+  "category": "web",
+  "core_api": "^0.1.0",
+  "description": "Runs an OWASP ZAP quick scan on a URL and reports the alerts it found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "zap.sh",
+      "install_hint": "Install OWASP ZAP from your distribution packages or the ZAP releases.",
+      "name": "OWASP ZAP"
+    }
+  ],
+  "id": "web/zap",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "OWASP ZAP",
+  "options": [],
+  "risk": "medium",
+  "schema_version": 1,
+  "version": "0.1.0"
+}
