@@ -71,7 +71,7 @@ process.stdout.on("error", (error: NodeJS.ErrnoException) => {
   throw error;
 });
 
-const VERSION = "1.23.2";
+const VERSION = "1.23.3";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
 // Latest UI cache seen by this process. The background doctor refreshes

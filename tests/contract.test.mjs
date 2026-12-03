@@ -36,6 +36,7 @@ import {
   gridMove,
   isKnownPromptCommand,
   menuColumnWidth,
+  paletteBoxLines,
   paletteRows,
   parsePromptCommand,
 } from "../packages/cli/dist/menu.js";
@@ -4593,7 +4594,7 @@ test("first run creates the runtime workspace without an install script", async 
       },
     );
   });
-  assert.equal(out.trim(), "1.23.2");
+  assert.equal(out.trim(), "1.23.3");
   await stat(path.join(home, "cache"));
   await stat(path.join(home, "runs"));
   const pkg = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
@@ -4601,7 +4602,7 @@ test("first run creates the runtime workspace without an install script", async 
   assert.ok(!pkg.files.includes("scripts/postinstall.mjs"));
 });
 
-test("cli reports version 1.23.2", async () => {
+test("cli reports version 1.23.3", async () => {
   const { execFile } = await import("node:child_process");
   const out = await new Promise((resolve, reject) => {
     execFile("node", [path.join(root, "packages/cli/dist/cli.js"), "--version"], (error, stdout) => {
@@ -4609,10 +4610,10 @@ test("cli reports version 1.23.2", async () => {
       else resolve(stdout);
     });
   });
-  assert.equal(out.trim(), "1.23.2");
+  assert.equal(out.trim(), "1.23.3");
 });
 
-test("discovery still finds at least 186 modules in 1.23.2", async () => {
+test("discovery still finds at least 186 modules in 1.23.3", async () => {
   const modules = await discoverModules(root);
   assert.ok(modules.length >= 186, `expected at least 186 modules, got ${modules.length}`);
 });
@@ -4707,6 +4708,85 @@ test("command palette scrolls so the selected entry stays visible (v1.23.2 regre
   assert.equal(top.filter((row) => row.kind === "entry").length, 10);
   assert.equal(top.find((row) => row.kind === "entry")?.selected, true);
   assert.equal(top.some((row) => row.kind === "more" && row.text.includes("above")), false);
+});
+
+test("command palette lines never leak dim or color into the next row (v1.23.3 regression)", async () => {
+  const modules = await discoverModules(root);
+  const entries = buildPaletteEntries(CATEGORIES, modules);
+  const filtered = filterPaletteEntries(entries, "");
+  assert.ok(filtered.length > 30);
+  // SGR style in effect at the end of a rendered line. Every palette
+  // box line must end in the default state, or the style leaks into
+  // the next line (a long module description truncated inside its dim
+  // span used to turn every following label gray).
+  const endState = (line) => {
+    const state = { dim: false, fg: null, bg: false };
+    for (const match of line.matchAll(/\x1b\[([0-9;]*)m/g)) {
+      const code = match[1];
+      if (code === "0" || code === "") state.dim = false, state.fg = null, state.bg = false;
+      else if (code === "2") state.dim = true;
+      else if (code.startsWith("48;")) state.bg = true;
+      else if (code === "30") state.fg = "black";
+      else if (code === "36") state.fg = "cyan";
+    }
+    return state;
+  };
+  // SGR style in effect at the first visible character of a box line's
+  // label, scanning the whole line so the carried state stays exact.
+  const labelState = (line) => {
+    const state = { dim: false, fg: null, bg: false };
+    let found = null;
+    let seenBar = false;
+    for (let i = 0; i < line.length; ) {
+      if (line[i] === "\x1b" && line[i + 1] === "[") {
+        const end = line.indexOf("m", i);
+        const code = line.slice(i + 2, end);
+        if (code === "0" || code === "") state.dim = false, state.fg = null, state.bg = false;
+        else if (code === "2") state.dim = true;
+        else if (code.startsWith("48;")) state.bg = true;
+        else if (code === "30") state.fg = "black";
+        else if (code === "36") state.fg = "cyan";
+        i = end + 1;
+        continue;
+      }
+      if (!seenBar && line[i] === "│") {
+        seenBar = true;
+        i += 1;
+        continue;
+      }
+      if (seenBar && found === null && line[i] !== " ") {
+        found = { ...state };
+      }
+      i += 1;
+    }
+    return found;
+  };
+  for (const columns of [40, 80]) {
+    for (const selected of [0, 20, 30, filtered.length - 1]) {
+      const display = paletteRows(filtered, selected);
+      const lines = paletteBoxLines(display, columns, "");
+      assert.equal(lines.length, display.length + 5);
+      for (const line of lines) {
+        assert.deepEqual(endState(line), { dim: false, fg: null, bg: false });
+      }
+      display.forEach((row, i) => {
+        const line = lines[3 + i];
+        if (row.kind !== "entry") return;
+        if (row.selected) {
+          // The selected row keeps its teal background by design.
+          assert.equal(labelState(line).bg, true);
+        } else {
+          // A plain entry label always renders in the default color,
+          // even right after a long-description module entry.
+          assert.deepEqual(
+            labelState(line),
+            { dim: false, fg: null, bg: false },
+            `label of ${row.text} must not be dim at columns=${columns} selected=${selected}`,
+          );
+        }
+      });
+    }
+  }
 });
 
 test("auto doctor counts tools from the manifests and caches the result", async () => {

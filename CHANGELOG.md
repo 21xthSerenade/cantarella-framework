@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.3
+
+- Fix the command palette color leak: a long module description truncated to the popup width could be cut inside its dim span before the closing reset, so the dim style leaked into every following row and the module labels all turned gray after scrolling past the categories. Every palette box line now ends with an explicit reset, so no style can leak into the next line. The selected row keeps its teal background and the risk hints keep their cyan color by design. Covered by a regression test that renders the palette box at narrow and wide widths and checks that every line ends in the default style and every plain entry label renders in the default color at several scroll depths. No new modules.
+
 ## 1.23.2
 
 - Fix the command palette scroll bug: the `/` palette always rendered from the first entry, so once the selection moved past the tenth entry the highlight vanished and the list looked frozen. The palette now windows its list around the selection, like the main menu, with a more above indicator when entries are hidden above the window. Covered by a regression test that checks the selected entry stays visible at several depths in the list. No new modules.

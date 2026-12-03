@@ -16,7 +16,7 @@ import {
 import type { ModuleEvent } from "../../module-sdk/dist/index.js";
 import { PAGE } from "./page.js";
 
-const VERSION = "1.23.2";
+const VERSION = "1.23.3";
 
 // PWA manifest: the GUI is served from localhost, which is a secure
 // context, so a phone browser can install it with Add to Home screen

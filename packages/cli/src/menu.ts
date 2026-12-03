@@ -346,6 +346,46 @@ function padAnsi(text: string, width: number): string {
   return text + " ".repeat(width - visible);
 }
 
+// Palette popup box lines: the bordered box around the palette rows,
+// without cursor positioning. The caller places each line with a
+// cursor move. Every line ends with a reset so a style cut short by
+// truncation can never leak into the next line: a long module
+// description truncated inside its dim span used to turn every
+// following label gray.
+export function paletteBoxLines(display: PaletteRow[], columns: number, filter: string): string[] {
+  const width = Math.max(20, Math.min(columns - 4, 72));
+  const inner = width - 2;
+  const hint = "↑↓ select | Enter jump | Esc close";
+  // Close any style left open by truncation: padAnsi can cut a styled
+  // span before its reset, so every box line is reset explicitly. A
+  // second reset when the text already ended with one is harmless.
+  const boxLine = (text: string): string => `│${padAnsi(text, inner)}${RESET}│`;
+  const filterShown =
+    filter.length > inner - 4 ? filter.slice(-(inner - 4)) : filter;
+  const lines: string[] = [];
+  lines.push(`┌${"─".repeat(inner)}┐`);
+  lines.push(boxLine(` ${TEAL}Jump to${RESET}`));
+  lines.push(boxLine(` / ${filterShown}`));
+  display.forEach((row) => {
+    if (row.kind === "header" || row.kind === "more") {
+      lines.push(boxLine(` ${DIM}${row.text}${RESET}`));
+    } else if (row.selected) {
+      const detail = row.entry?.detail ? `  ${row.entry.detail}` : "";
+      const hintText = row.entry?.hint ? ` [${row.entry.hint}]` : "";
+      const plain = ` ${row.text}${detail}${hintText}`;
+      const shown = plain.length > inner ? plain.slice(0, inner) : plain.padEnd(inner);
+      lines.push(`│${TEAL_BG}${BLACK}${shown}${RESET}│`);
+    } else {
+      const detail = row.entry?.detail ? `  ${DIM}${row.entry.detail}${RESET}` : "";
+      const hintText = row.entry?.hint ? ` ${SOFT_CYAN}[${row.entry.hint}]${RESET}` : "";
+      lines.push(boxLine(` ${row.text}${detail}${hintText}`));
+    }
+  });
+  lines.push(boxLine(` ${DIM}${hint}${RESET}`));
+  lines.push(`└${"─".repeat(inner)}┘`);
+  return lines;
+}
+
 interface RenderState {
   items: MenuItem[];
   selected: number;
@@ -430,38 +470,18 @@ function render(state: RenderState): void {
     const display = paletteRows(filtered, state.paletteSelected);
     const width = Math.max(20, Math.min(columns - 4, 72));
     const inner = width - 2;
-    const hint = "↑↓ select | Enter jump | Esc close";
     const height = display.length + 5;
     const top = Math.max(1, Math.floor((rows - height) / 2) + 1);
     const left = Math.max(1, Math.floor((columns - width) / 2) + 1);
     const move = (row: number, col: number): string => `\x1b[${row};${col}H`;
-    const boxLine = (text: string): string => `│${padAnsi(text, inner)}│`;
     const filterShown =
       state.paletteFilter.length > inner - 4
         ? state.paletteFilter.slice(-(inner - 4))
         : state.paletteFilter;
     const lines: string[] = [];
-    lines.push(`${move(top, left)}┌${"─".repeat(inner)}┐`);
-    lines.push(`${move(top + 1, left)}${boxLine(` ${TEAL}Jump to${RESET}`)}`);
-    lines.push(`${move(top + 2, left)}${boxLine(` / ${filterShown}`)}`);
-    display.forEach((row, i) => {
-      const lineRow = top + 3 + i;
-      if (row.kind === "header" || row.kind === "more") {
-        lines.push(`${move(lineRow, left)}${boxLine(` ${DIM}${row.text}${RESET}`)}`);
-      } else if (row.selected) {
-        const detail = row.entry?.detail ? `  ${row.entry.detail}` : "";
-        const hintText = row.entry?.hint ? ` [${row.entry.hint}]` : "";
-        const plain = ` ${row.text}${detail}${hintText}`;
-        const shown = plain.length > inner ? plain.slice(0, inner) : plain.padEnd(inner);
-        lines.push(`${move(lineRow, left)}│${TEAL_BG}${BLACK}${shown}${RESET}│`);
-      } else {
-        const detail = row.entry?.detail ? `  ${DIM}${row.entry.detail}${RESET}` : "";
-        const hintText = row.entry?.hint ? ` ${SOFT_CYAN}[${row.entry.hint}]${RESET}` : "";
-        lines.push(`${move(lineRow, left)}${boxLine(` ${row.text}${detail}${hintText}`)}`);
-      }
+    paletteBoxLines(display, columns, state.paletteFilter).forEach((line, i) => {
+      lines.push(`${move(top + i, left)}${line}`);
     });
-    lines.push(`${move(top + 3 + display.length, left)}${boxLine(` ${DIM}${hint}${RESET}`)}`);
-    lines.push(`${move(top + 4 + display.length, left)}└${"─".repeat(inner)}┘`);
     out.push(lines.join(""));
     out.push(move(top + 2, left + 4 + filterShown.length));
   } else if (promptRow <= rows) {
