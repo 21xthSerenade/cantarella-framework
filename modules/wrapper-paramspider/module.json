@@ -1,0 +1,21 @@
+{
+  "category": "web",
+  "core_api": "^0.1.0",
+  "description": "Mines parameters from a domain with ParamSpider and reports the URLs it found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "paramspider",
+      "install_hint": "Install ParamSpider from your distribution packages or with pipx install paramspider.",
+      "name": "ParamSpider"
+    }
+  ],
+  "id": "web/paramspider",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "ParamSpider",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

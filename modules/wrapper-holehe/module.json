@@ -1,0 +1,21 @@
+{
+  "category": "osint",
+  "core_api": "^0.1.0",
+  "description": "Checks an email address against sites with Holehe and reports where it is used.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "holehe",
+      "install_hint": "Install Holehe from your distribution packages or with pipx install holehe.",
+      "name": "Holehe"
+    }
+  ],
+  "id": "osint/holehe",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Holehe",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

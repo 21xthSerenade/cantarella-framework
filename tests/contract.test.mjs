@@ -3006,3 +3006,241 @@ test("discovery finds the v1.16.0 modules", async () => {
   }
   assert.ok(modules.length >= 134, `expected at least 134 modules, got ${modules.length}`);
 });
+
+test("wrapper-rustscan parses open ports", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "rustscan");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' 'Open 192.168.1.10:22' 'Open 192.168.1.10:80' 'Open 192.168.1.10:443'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "network/rustscan"), "192.168.1.10");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.ports.length, 3);
+    assert.equal(result.data.ports[1].port, 80);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-fping lists live hosts", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "fping");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' '192.168.1.1' '192.168.1.10' '192.168.1.20'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "network/fping"), "192.168.1.0/24");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.hosts.length, 3);
+    assert.equal(result.data.hosts[0], "192.168.1.1");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-hping3 reports TCP flags", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "hping3");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' 'len=46 ip=192.168.1.10 ttl=64 id=0 sport=80 flags=SA seq=0 win=29200 rtt=0.5 ms'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "network/hping3"), "192.168.1.10");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.flags, "SA");
+    assert.equal(result.data.open, true);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-dnsx parses JSON records", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "dnsx");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' '{\"host\": \"example.com\", \"a\": [\"93.184.216.34\"]}' '{\"host\": \"example.com\", \"aaaa\": [\"2606:2800:220:1:248:1893:25c8:1946\"]}'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "recon/dnsx"), "example.com");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.records.length, 2);
+    assert.deepEqual(result.data.records[0].a, ["93.184.216.34"]);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-katana lists crawled endpoints", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "katana");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' 'https://example.com/' 'https://example.com/login' 'https://example.com/api/users?id=1'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "recon/katana"), "https://example.com");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.endpoints.length, 3);
+    assert.equal(result.data.endpoints[2], "https://example.com/api/users?id=1");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-gowitness reports screenshot files", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "gowitness");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' 'Screenshot written to screenshots/example.com.png' 'done'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "recon/gowitness"), "https://example.com");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.screenshots.length, 1);
+    assert.match(result.data.screenshots[0], /example\.com\.png/);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-maigret parses found accounts", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "maigret");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s' '{\"GitHub\": {\"status\": \"found\", \"url\": \"https://github.com/hoshilily\"}, \"Twitter\": {\"status\": \"not_found\"}}'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "osint/maigret"), "hoshilily");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.accounts.length, 1);
+    assert.equal(result.data.accounts[0].site, "GitHub");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-holehe parses used-in lines", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "holehe");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' '[+] Used in GitHub' '[+] Used in Twitter' '[-] Not used in Facebook'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "osint/holehe"), "hoshilily@wearehackerone.com");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.deepEqual(result.data.accounts, ["GitHub", "Twitter"]);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-arjun parses found parameters", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "arjun");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' '[*] Probing the target...' 'Parameters found: id, q, page'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "web/arjun"), "https://example.com/search");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.deepEqual(result.data.parameters, ["id", "page", "q"]);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-paramspider parses parameter URLs", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "paramspider");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' '[+] https://example.com/search?q=test' '[+] https://example.com/item?id=42'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "web/paramspider"), "example.com");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.urls.length, 2);
+    assert.equal(result.data.urls[1], "https://example.com/item?id=42");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("discovery finds the v1.17.0 modules", async () => {
+  const modules = await discoverModules(root);
+  for (const id of ["network/rustscan", "network/fping", "network/hping3", "recon/dnsx", "recon/katana", "recon/gowitness", "osint/maigret", "osint/holehe", "web/arjun", "web/paramspider"]) {
+    const found = findModule(modules, id);
+    assert.ok(found, id);
+    assert.equal(found.manifest.kind, "wrapper");
+  }
+  assert.ok(modules.length >= 144, `expected at least 144 modules, got ${modules.length}`);
+});

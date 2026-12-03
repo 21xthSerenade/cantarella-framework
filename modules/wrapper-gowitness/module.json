@@ -1,0 +1,21 @@
+{
+  "category": "recon",
+  "core_api": "^0.1.0",
+  "description": "Takes website screenshots with gowitness and reports the files it wrote.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "gowitness",
+      "install_hint": "Install gowitness from your distribution packages or the gowitness releases.",
+      "name": "gowitness"
+    }
+  ],
+  "id": "recon/gowitness",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "gowitness",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

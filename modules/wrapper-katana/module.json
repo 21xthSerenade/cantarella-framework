@@ -1,0 +1,21 @@
+{
+  "category": "recon",
+  "core_api": "^0.1.0",
+  "description": "Crawls a site with Katana and reports the endpoints it found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "katana",
+      "install_hint": "Install Katana from your distribution packages or with go install github.com/projectdiscovery/katana/cmd/katana@latest.",
+      "name": "Katana"
+    }
+  ],
+  "id": "recon/katana",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Katana",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

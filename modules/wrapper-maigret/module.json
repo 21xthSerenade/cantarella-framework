@@ -1,0 +1,21 @@
+{
+  "category": "osint",
+  "core_api": "^0.1.0",
+  "description": "Checks a username across sites with Maigret and reports where it is registered.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "maigret",
+      "install_hint": "Install Maigret from your distribution packages or with pipx install maigret.",
+      "name": "Maigret"
+    }
+  ],
+  "id": "osint/maigret",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Maigret",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

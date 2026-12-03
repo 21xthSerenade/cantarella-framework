@@ -1,0 +1,21 @@
+{
+  "category": "recon",
+  "core_api": "^0.1.0",
+  "description": "Resolves DNS records for a domain with dnsx and reports the answers.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "dnsx",
+      "install_hint": "Install dnsx from your distribution packages or with go install github.com/projectdiscovery/dnsx/cmd/dnsx@latest.",
+      "name": "dnsx"
+    }
+  ],
+  "id": "recon/dnsx",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "dnsx",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

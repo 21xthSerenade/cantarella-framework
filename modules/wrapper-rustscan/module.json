@@ -1,0 +1,21 @@
+{
+  "category": "network",
+  "core_api": "^0.1.0",
+  "description": "Scans a host for open ports with RustScan and reports what it found.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "rustscan",
+      "install_hint": "Install RustScan from your distribution packages or the RustScan releases.",
+      "name": "RustScan"
+    }
+  ],
+  "id": "network/rustscan",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "RustScan",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

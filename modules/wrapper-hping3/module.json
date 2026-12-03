@@ -1,0 +1,28 @@
+{
+  "category": "network",
+  "core_api": "^0.1.0",
+  "description": "Probes a host and port with hping3 and reports the TCP flags it got back.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "hping3",
+      "install_hint": "Install hping3 from your distribution packages.",
+      "name": "hping3"
+    }
+  ],
+  "id": "network/hping3",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "hping3",
+  "options": [
+    {
+      "default": "80",
+      "description": "TCP port to probe.",
+      "name": "port",
+      "type": "string"
+    }
+  ],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

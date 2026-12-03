@@ -1,0 +1,21 @@
+{
+  "category": "network",
+  "core_api": "^0.1.0",
+  "description": "Pings a network range with fping and reports the live hosts.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "fping",
+      "install_hint": "Install fping from your distribution packages.",
+      "name": "fping"
+    }
+  ],
+  "id": "network/fping",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "fping",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

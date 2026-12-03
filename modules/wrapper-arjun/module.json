@@ -1,0 +1,21 @@
+{
+  "category": "web",
+  "core_api": "^0.1.0",
+  "description": "Finds hidden HTTP parameters on a URL with Arjun and reports them.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "arjun",
+      "install_hint": "Install Arjun from your distribution packages or with pipx install arjun.",
+      "name": "Arjun"
+    }
+  ],
+  "id": "web/arjun",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Arjun",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}
