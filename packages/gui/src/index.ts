@@ -1,1 +1,1 @@
-export { createGuiServer, startGui } from "./server.js";
+export { createGuiServer, isLocalRequest, startGui } from "./server.js";

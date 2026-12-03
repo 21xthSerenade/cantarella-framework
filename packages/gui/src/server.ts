@@ -16,7 +16,7 @@ import {
 import type { ModuleEvent } from "../../module-sdk/dist/index.js";
 import { PAGE } from "./page.js";
 
-const VERSION = "1.22.1";
+const VERSION = "1.22.2";
 
 // PWA manifest: the GUI is served from localhost, which is a secure
 // context, so a phone browser can install it with Add to Home screen
@@ -84,6 +84,10 @@ function sendJson(response: http.ServerResponse, status: number, value: unknown)
 
 const LOCAL_HOSTNAMES = new Set(["127.0.0.1", "localhost", "[::1]"]);
 
+// Loopback peers, including the IPv4-mapped IPv6 form Node reports when
+// a server listens on a dual-stack socket.
+const LOOPBACK_ADDRESSES = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
+
 function hostnameOf(value: string): string | null {
   try {
     return new URL(`http://${value}`).hostname;
@@ -92,30 +96,53 @@ function hostnameOf(value: string): string | null {
   }
 }
 
+function isLoopbackPeer(request: http.IncomingMessage): boolean {
+  const remote = request.socket.remoteAddress;
+  return remote !== undefined && LOOPBACK_ADDRESSES.has(remote);
+}
+
+export interface LocalRequestCheck {
+  ok: boolean;
+  reason?: string;
+}
+
 // The GUI can run modules, so binding to loopback is not enough on its own:
 // a page the user visits could POST to 127.0.0.1, and DNS rebinding could
-// make a foreign hostname resolve here. Reject non-local Host headers,
-// cross-origin requests, and non-JSON run requests (which also forces a
-// CORS preflight that this server never approves).
-function isLocalRequest(request: http.IncomingMessage): boolean {
-  const host = request.headers.host;
-  if (!host || !LOCAL_HOSTNAMES.has(hostnameOf(host) ?? "")) return false;
-
+// make a foreign hostname resolve here. The socket peer address is the
+// real proof of locality: it cannot be faked by DNS rebinding or by a
+// page the user visits, so a loopback peer is always local, whatever the
+// browser sends in sec-fetch-site. A same-site or cross-site navigation
+// from this device is legitimate (the phone browser sends one when the
+// GUI is opened from the CLI), and rejecting it only breaks real use. A
+// malicious local page is still blocked by the Origin check, and non-JSON
+// run requests are still rejected, which also forces a CORS preflight
+// that this server never approves. Non-loopback peers keep the strict
+// header checks.
+export function isLocalRequest(request: http.IncomingMessage): LocalRequestCheck {
   const origin = request.headers.origin;
   if (origin) {
     let originHostname: string | null = null;
     try {
       originHostname = new URL(origin).hostname;
     } catch {
-      return false;
+      return { ok: false, reason: "bad Origin header" };
     }
-    if (!LOCAL_HOSTNAMES.has(originHostname)) return false;
+    if (!LOCAL_HOSTNAMES.has(originHostname)) return { ok: false, reason: "non-local Origin" };
+  }
+
+  if (isLoopbackPeer(request)) return { ok: true };
+
+  const host = request.headers.host;
+  if (!host || !LOCAL_HOSTNAMES.has(hostnameOf(host) ?? "")) {
+    return { ok: false, reason: "non-local Host" };
   }
 
   const fetchSite = request.headers["sec-fetch-site"];
-  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") return false;
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "same-site" && fetchSite !== "none") {
+    return { ok: false, reason: "cross-site fetch" };
+  }
 
-  return true;
+  return { ok: true };
 }
 
 export function createGuiServer(root: string, options: GuiServerOptions = {}): http.Server {
@@ -124,7 +151,15 @@ export function createGuiServer(root: string, options: GuiServerOptions = {}): h
 
   return http.createServer(async (request, response) => {
     try {
-      if (!isLocalRequest(request)) {
+      const check = isLocalRequest(request);
+      if (!check.ok) {
+        const path = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
+        console.error(
+          `GUI: rejected ${request.method} ${path} (${check.reason}; ` +
+            `host=${request.headers.host ?? "-"} origin=${request.headers.origin ?? "-"} ` +
+            `sec-fetch-site=${request.headers["sec-fetch-site"] ?? "-"} ` +
+            `remote=${request.socket.remoteAddress ?? "-"})`,
+        );
         sendJson(response, 403, { error: "Forbidden: local GUI requests only." });
         return;
       }

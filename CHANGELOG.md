@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.22.2
+
+- Two fixes from phone testing of the GUI. The CLI GUI screen no longer starts the server when it opens: it now honestly shows Status: stopped until Open in browser or Open in PWA is picked, and the status flips live to stopped when the GUI is stopped from the web page, without waiting for a keypress. The browser 403 is fixed too: the GUI server now treats the socket peer address as the real proof of locality, so a loopback request is accepted whatever fetch site value the phone browser sends, while a non-local Origin is still rejected and every rejected request is logged with its reason, host, origin, fetch site and remote address for diagnosis. No new modules.
+
 ## 1.22.1
 
 - Mobile GUI polish from phone testing: the layout now uses dynamic viewport height so the phone browser top and bottom bars no longer cover the GUI, and the GUI ships a PWA manifest with a standalone display and an icon, so it can be added to the home screen and opened like an app. When running in a browser, the Dashboard shows a dismissible hint about adding it to the home screen. On narrow screens each category is now an accordion: tap a category to expand its modules inline, tap again to collapse, with only the selected category expanded by default. The CLI GUI launch is fixed too: opening the GUI from the menu or the prompt now shows a GUI info screen that keeps the banner, info block and bottom bar while the menu text is replaced by the URL, port, status and a choice of Open in browser or Open in PWA. Ctrl+C while the GUI runs now stops only the GUI and returns to the main menu, and the GUI URL line is wrapped to the terminal width so it never breaks through a divider. The direct command opens the browser by default, with a new app mode option for a standalone window. No new modules.

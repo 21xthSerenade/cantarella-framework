@@ -59,7 +59,7 @@ process.stdout.on("error", (error: NodeJS.ErrnoException) => {
   throw error;
 });
 
-const VERSION = "1.22.1";
+const VERSION = "1.22.2";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
 // Latest UI cache seen by this process. The background doctor refreshes
@@ -173,12 +173,15 @@ interface GuiHandle {
   stop: () => Promise<void>;
 }
 
+const GUI_PORT = 7331;
+const GUI_URL = `http://127.0.0.1:${GUI_PORT}`;
+
 let guiHandle: GuiHandle | null = null;
 
 async function ensureGuiServer(): Promise<GuiHandle> {
   if (guiHandle) return guiHandle;
   const { createGuiServer } = await import("../../gui/dist/index.js");
-  const port = 7331;
+  const port = GUI_PORT;
   const server = createGuiServer(ROOT, {
     onStop: () => {
       void stopGuiServer();
@@ -225,23 +228,21 @@ function mainHeader(cache: UiCache | null): string {
   });
 }
 
+// Message for a GUI start failure. Shared by the lazy start on open.
+function guiStartMessage(error: unknown): string {
+  return (error as NodeJS.ErrnoException).code === "EADDRINUSE"
+    ? "Port 7331 is already in use. Another GUI may already be running."
+    : `Could not start the GUI: ${error instanceof Error ? error.message : String(error)}`;
+}
+
 // The GUI info screen: banner, info block and bottom bar stay, only the
 // menu text is replaced by the GUI info. Returns true when the console
-// itself should quit.
+// itself should quit. The server is NOT started when the screen opens:
+// it starts only when the user picks Open in browser or Open in PWA, so
+// the status honestly reads stopped until then. The status is watched
+// live, so stopping the GUI from the web page flips it to stopped
+// without waiting for a keypress.
 async function guiScreen(headerFor: () => string): Promise<boolean> {
-  let handle: GuiHandle;
-  try {
-    handle = await ensureGuiServer();
-  } catch (error) {
-    const columns = process.stdout.columns ?? 80;
-    const message =
-      (error as NodeJS.ErrnoException).code === "EADDRINUSE"
-        ? "Port 7331 is already in use. Another GUI may already be running."
-        : `Could not start the GUI: ${error instanceof Error ? error.message : String(error)}`;
-    for (const line of wrapText(message, columns)) console.log(line);
-    await waitForEnter("Press Enter to return to the main menu.");
-    return false;
-  }
   const columns = process.stdout.columns ?? 80;
   const header = () => {
     const live = guiHandle;
@@ -249,74 +250,94 @@ async function guiScreen(headerFor: () => string): Promise<boolean> {
     const infoLines = [
       "",
       "Web GUI",
-      ...wrapText(`URL: ${handle.url}`, columns),
-      `Port: ${handle.port}`,
+      ...wrapText(`URL: ${GUI_URL}`, columns),
+      `Port: ${GUI_PORT}`,
       `Status: ${status}`,
       "",
       "Open the GUI in the browser or as an installed app.",
     ];
     return `${headerFor()}\n${infoLines.join("\n")}`;
   };
-  for (;;) {
-    const items = [
-      { label: "Open in browser" },
-      { label: "Open in PWA" },
-      { label: "Stop GUI" },
-      { label: "Back to menu" },
-    ];
-    const result = await chooseFromMenu(items, header, {
-      ctrlC: "interrupt",
-      footer: "↑ ↓ Navigate | Enter Select | Esc Back | Ctrl+C Stop GUI",
-    });
-    if (result.kind === "index") {
-      if (result.index === 0 || result.index === 1) {
-        // The server may have been stopped from the web page. Opening
-        // it again starts it back up.
-        if (!guiHandle) {
-          try {
-            handle = await ensureGuiServer();
-          } catch {
-            await waitForEnter("Press Enter to return to the main menu.");
-            return false;
+
+  // Redraw only when the status flips, so the screen stays still the
+  // rest of the time. Cheap: one null check per tick, no busy loop.
+  let lastStatus = guiHandle ? "running" : "stopped";
+  const watcher = setInterval(() => {
+    const now = guiHandle ? "running" : "stopped";
+    if (now !== lastStatus) {
+      lastStatus = now;
+      requestMenuRedraw();
+    }
+  }, 500);
+  watcher.unref();
+
+  try {
+    for (;;) {
+      const items = [
+        { label: "Open in browser" },
+        { label: "Open in PWA" },
+        { label: "Stop GUI" },
+        { label: "Back to menu" },
+      ];
+      const result = await chooseFromMenu(items, header, {
+        ctrlC: "interrupt",
+        footer: "↑ ↓ Navigate | Enter Select | Esc Back | Ctrl+C Stop GUI",
+      });
+      if (result.kind === "index") {
+        if (result.index === 0 || result.index === 1) {
+          // Lazy start: the server may already run from an earlier
+          // visit, or have been stopped from the web page. Opening it
+          // again starts it back up.
+          if (!guiHandle) {
+            try {
+              await ensureGuiServer();
+              lastStatus = "running";
+            } catch (error) {
+              for (const line of wrapText(guiStartMessage(error), columns)) console.log(line);
+              await waitForEnter("Press Enter to return to the main menu.");
+              return false;
+            }
           }
         }
-      }
-      if (result.index === 0) {
-        const opened = await openInBrowser(handle.url);
-        if (!opened) {
-          for (const line of wrapText(
-            `Could not open a browser. Open this URL by hand: ${handle.url}`,
-            columns,
-          )) {
-            console.log(line);
+        if (result.index === 0) {
+          const opened = await openInBrowser(GUI_URL);
+          if (!opened) {
+            for (const line of wrapText(
+              `Could not open a browser. Open this URL by hand: ${GUI_URL}`,
+              columns,
+            )) {
+              console.log(line);
+            }
+            await waitForEnter("Press Enter to continue.");
           }
-          await waitForEnter("Press Enter to continue.");
+          continue;
         }
-        continue;
+        if (result.index === 1) {
+          const opened = await openInApp(GUI_URL);
+          if (opened.hint) {
+            for (const line of wrapText(opened.hint, columns)) console.log(line);
+          }
+          if (!opened.opened) {
+            await waitForEnter("Press Enter to continue.");
+          }
+          continue;
+        }
+        if (result.index === 2) {
+          await stopGuiServer();
+          return false;
+        }
+        return false;
       }
-      if (result.index === 1) {
-        const opened = await openInApp(handle.url);
-        if (opened.hint) {
-          for (const line of wrapText(opened.hint, columns)) console.log(line);
-        }
-        if (!opened.opened) {
-          await waitForEnter("Press Enter to continue.");
-        }
-        continue;
-      }
-      if (result.index === 2) {
+      if (result.kind === "back") return false;
+      if (result.kind === "interrupt") {
         await stopGuiServer();
         return false;
       }
-      return false;
+      if (result.kind === "quit") return true;
+      continue;
     }
-    if (result.kind === "back") return false;
-    if (result.kind === "interrupt") {
-      await stopGuiServer();
-      return false;
-    }
-    if (result.kind === "quit") return true;
-    continue;
+  } finally {
+    clearInterval(watcher);
   }
 }
 

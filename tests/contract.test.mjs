@@ -4923,3 +4923,141 @@ test("gui server serves the PWA manifest, icon, and dvh page", async () => {
     server.close();
   }
 });
+
+test("isLocalRequest trusts the loopback peer and still blocks a non-local Origin", async () => {
+  const { isLocalRequest } = await import("../packages/gui/dist/index.js");
+  const req = (remote, headers) => ({ socket: { remoteAddress: remote }, headers });
+  const loopback = (headers) => req("127.0.0.1", headers);
+  assert.equal(isLocalRequest(loopback({ host: "127.0.0.1:7331", "sec-fetch-site": "same-site" })).ok, true);
+  assert.equal(isLocalRequest(loopback({ host: "127.0.0.1:7331", "sec-fetch-site": "cross-site" })).ok, true);
+  assert.equal(isLocalRequest(loopback({ host: "127.0.0.1:7331", "sec-fetch-site": "same-origin" })).ok, true);
+  assert.equal(isLocalRequest(loopback({ host: "127.0.0.1:7331", "sec-fetch-site": "none" })).ok, true);
+  assert.equal(isLocalRequest(loopback({ host: "127.0.0.1:7331" })).ok, true);
+  assert.equal(isLocalRequest(req("::1", { host: "[::1]:7331", "sec-fetch-site": "cross-site" })).ok, true);
+  assert.equal(isLocalRequest(req("::ffff:127.0.0.1", { host: "127.0.0.1:7331" })).ok, true);
+  assert.equal(isLocalRequest(loopback({ host: "127.0.0.1:7331", origin: "http://127.0.0.1:7331" })).ok, true);
+  assert.equal(isLocalRequest(loopback({ host: "127.0.0.1:7331", origin: "http://localhost:7331" })).ok, true);
+  assert.equal(isLocalRequest(loopback({ host: "127.0.0.1:7331", origin: "https://evil.example.com" })).ok, false);
+  assert.equal(isLocalRequest(loopback({ host: "127.0.0.1:7331", origin: "not a url" })).ok, false);
+  assert.equal(isLocalRequest(req("192.168.1.5", { host: "evil.example.com", "sec-fetch-site": "same-origin" })).ok, false);
+  assert.equal(isLocalRequest(req("192.168.1.5", { host: "127.0.0.1:7331", "sec-fetch-site": "cross-site" })).ok, false);
+  assert.equal(isLocalRequest(req("192.168.1.5", { host: "127.0.0.1:7331", "sec-fetch-site": "same-site" })).ok, true);
+  assert.equal(isLocalRequest(req("192.168.1.5", { host: "127.0.0.1:7331", origin: "https://evil.example.com" })).ok, false);
+});
+
+test("gui server answers loopback navigations with any fetch site and still rejects a non-local Origin", async () => {
+  const http = await import("node:http");
+  const { createGuiServer } = await import("../packages/gui/dist/index.js");
+  const server = createGuiServer(root);
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const rawGet = (headers) =>
+    new Promise((resolve, reject) => {
+      const request = http.request(base, { method: "GET", headers }, (response) => {
+        response.resume();
+        response.on("end", () => resolve(response.statusCode));
+      });
+      request.on("error", reject);
+      request.end();
+    });
+  try {
+    assert.equal(await rawGet({ "sec-fetch-site": "same-site" }), 200);
+    assert.equal(await rawGet({ "sec-fetch-site": "cross-site" }), 200);
+    assert.equal(await rawGet({ "sec-fetch-site": "same-origin" }), 200);
+    assert.equal(await rawGet({ "sec-fetch-site": "none" }), 200);
+    assert.equal(await rawGet({ origin: "http://127.0.0.1:7331" }), 200);
+    assert.equal(await rawGet({ origin: "http://localhost:7331", "sec-fetch-site": "cross-site" }), 200);
+    assert.equal(await rawGet({ origin: "https://evil.example.com" }), 403);
+  } finally {
+    server.close();
+  }
+});
+
+test("gui screen starts stopped, starts on open, and flips to stopped when the web page stops it", async () => {
+  const { spawn } = await import("node:child_process");
+  const home = await mkdtemp(path.join(os.tmpdir(), "cantarella-pty-home-"));
+  const cli = path.join(root, "packages/cli/dist/cli.js");
+  const child = spawn("script", ["-qec", `stty cols 40 rows 24; node ${cli}`, "/dev/null"], {
+    stdio: ["pipe", "pipe", "pipe"],
+    env: { ...process.env, HOME: home, CANTA_HOME: path.join(home, ".cantarella"), TERM: "xterm-256color" },
+  });
+  let output = "";
+  child.stdout.on("data", (chunk) => {
+    output += chunk.toString("utf8");
+  });
+  child.stderr.on("data", (chunk) => {
+    output += chunk.toString("utf8");
+  });
+  const plain = () => output.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "");
+  const latestStatus = () => {
+    const found = [...plain().matchAll(/Status: (running|stopped)/g)];
+    return found.length ? found[found.length - 1][1] : null;
+  };
+  const waitForText = (text, timeoutMs = 60000) =>
+    new Promise((resolve, reject) => {
+      const start = Date.now();
+      const timer = setInterval(() => {
+        if (plain().includes(text)) {
+          clearInterval(timer);
+          resolve();
+        } else if (Date.now() - start > timeoutMs) {
+          clearInterval(timer);
+          reject(new Error(`timed out waiting for ${JSON.stringify(text)}; output tail:\n${plain().slice(-1500)}`));
+        }
+      }, 200);
+    });
+  const waitForStatus = (want, timeoutMs = 60000) =>
+    new Promise((resolve, reject) => {
+      const start = Date.now();
+      let pressedContinue = false;
+      const timer = setInterval(() => {
+        if (latestStatus() === want) {
+          clearInterval(timer);
+          resolve();
+          return;
+        }
+        if (!pressedContinue && plain().includes("Could not open a browser")) {
+          pressedContinue = true;
+          child.stdin.write("\r");
+        }
+        if (Date.now() - start > timeoutMs) {
+          clearInterval(timer);
+          reject(
+            new Error(`timed out waiting for Status: ${want}; last status ${latestStatus()}; output tail:\n${plain().slice(-1500)}`),
+          );
+        }
+      }, 200);
+    });
+  const exited = new Promise((resolve) => child.once("exit", (code) => resolve(code)));
+  try {
+    await waitForText("canta >");
+    child.stdin.write("gui\r");
+    await waitForStatus("stopped");
+    child.stdin.write("\r");
+    await waitForStatus("running");
+    const stop = await fetch("http://127.0.0.1:7331/api/stop", { method: "POST" });
+    assert.equal(stop.status, 200);
+    await waitForStatus("stopped");
+    for (const line of plain().split("\n")) {
+      if (line.includes("http://127.0.0.1:7331")) assert.ok(line.length <= 40, line);
+    }
+    child.stdin.write("4\r");
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    child.stdin.write("q");
+    const code = await Promise.race([
+      exited,
+      new Promise((resolve) => setTimeout(() => resolve(null), 15000)),
+    ]);
+    if (code === null) {
+      child.stdin.write("");
+      const second = await Promise.race([
+        exited,
+        new Promise((resolve) => setTimeout(() => resolve(null), 15000)),
+      ]);
+      assert.notEqual(second, null, "CLI did not exit after quit");
+    }
+    assert.match(plain(), /Thanks for using Cantarella Framework/);
+  } finally {
+    if (child.exitCode === null) child.kill("SIGKILL");
+  }
+});
