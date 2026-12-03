@@ -1,0 +1,14 @@
+{
+  "category": "reporting",
+  "core_api": "^0.1.0",
+  "description": "Converts a Cantarella run results file into a PDF document.",
+  "entry": "index.mjs",
+  "id": "reporting/pdf-export",
+  "kind": "native",
+  "maintenance": "active",
+  "name": "PDF Export",
+  "options": [],
+  "risk": "info",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

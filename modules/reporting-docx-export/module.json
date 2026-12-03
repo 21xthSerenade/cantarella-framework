@@ -1,0 +1,14 @@
+{
+  "category": "reporting",
+  "core_api": "^0.1.0",
+  "description": "Converts a Cantarella run results file into a Word document.",
+  "entry": "index.mjs",
+  "id": "reporting/docx-export",
+  "kind": "native",
+  "maintenance": "active",
+  "name": "DOCX Export",
+  "options": [],
+  "risk": "info",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

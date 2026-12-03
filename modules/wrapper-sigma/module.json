@@ -1,0 +1,28 @@
+{
+  "category": "incident-response",
+  "core_api": "^0.1.0",
+  "description": "Converts a Sigma rule into a backend query and reports the query.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "sigma",
+      "install_hint": "Install Sigma from your distribution packages or with pipx install pysigma.",
+      "name": "Sigma"
+    }
+  ],
+  "id": "incident-response/sigma",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Sigma",
+  "options": [
+    {
+      "default": "splunk",
+      "description": "Backend to convert the rule to.",
+      "name": "backend",
+      "type": "string"
+    }
+  ],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

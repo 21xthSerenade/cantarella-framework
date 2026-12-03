@@ -1,0 +1,21 @@
+{
+  "category": "exploitation",
+  "core_api": "^0.1.0",
+  "description": "Checks the installed BeEF version and reports it.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "beef",
+      "install_hint": "Install BeEF from your distribution packages or the BeEF repository.",
+      "name": "BeEF"
+    }
+  ],
+  "id": "exploitation/beef",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "BeEF",
+  "options": [],
+  "risk": "high",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

@@ -1,0 +1,21 @@
+{
+  "category": "incident-response",
+  "core_api": "^0.1.0",
+  "description": "Hunts for threats in Windows event logs with Chainsaw and reports the detections.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "chainsaw",
+      "install_hint": "Install Chainsaw from your distribution packages or the Chainsaw releases.",
+      "name": "Chainsaw"
+    }
+  ],
+  "id": "incident-response/chainsaw",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Chainsaw",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

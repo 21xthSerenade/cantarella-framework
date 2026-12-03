@@ -1,0 +1,21 @@
+{
+  "category": "exploitation",
+  "core_api": "^0.1.0",
+  "description": "Checks the installed Covenant version and reports it.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "Covenant",
+      "install_hint": "Install Covenant from your distribution packages or the Covenant releases.",
+      "name": "Covenant"
+    }
+  ],
+  "id": "exploitation/covenant",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Covenant",
+  "options": [],
+  "risk": "high",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

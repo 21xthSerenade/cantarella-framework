@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.20.0
+
+- New modules: Foremost file carving, Sigma rule conversion, Hayabusa timeline building, Chainsaw threat hunting, Velociraptor export import, Qualys report import, OpenSCAP compliance evaluation, ausearch audit log search, DOCX export, PDF export, BeEF version check, Sliver version check, Covenant version check, and Mythic status check. All tools named in the concept map are now covered.
+
 ## 1.19.0
 
 - New modules: Recon-ng module search, MobSF report import, BloodHound export import, ScoutSuite AWS auditing, CloudSploit cloud checks, kube-hunter Kubernetes hunting, Grype vulnerability scanning, Syft package inventory, tfsec Terraform checks, TruffleHog secret scanning, CodeQL SARIF import, ESLint code linting, ripgrep code search, and Autopsy report import.

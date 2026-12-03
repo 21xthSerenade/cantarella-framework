@@ -1,0 +1,21 @@
+{
+  "category": "forensics",
+  "core_api": "^0.1.0",
+  "description": "Carves files from a disk image with Foremost and reports what it recovered.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "foremost",
+      "install_hint": "Install Foremost from your distribution packages.",
+      "name": "Foremost"
+    }
+  ],
+  "id": "forensics/foremost",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Foremost",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

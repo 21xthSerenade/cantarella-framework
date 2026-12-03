@@ -1,0 +1,21 @@
+{
+  "category": "incident-response",
+  "core_api": "^0.1.0",
+  "description": "Builds a timeline from Windows event logs with Hayabusa and reports the detections.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "hayabusa",
+      "install_hint": "Install Hayabusa from your distribution packages or the Hayabusa releases.",
+      "name": "Hayabusa"
+    }
+  ],
+  "id": "incident-response/hayabusa",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "Hayabusa",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

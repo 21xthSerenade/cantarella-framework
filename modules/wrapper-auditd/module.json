@@ -1,0 +1,21 @@
+{
+  "category": "blue-team",
+  "core_api": "^0.1.0",
+  "description": "Searches the audit log for a key with ausearch and reports the matching records.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "ausearch",
+      "install_hint": "Install ausearch from your distribution packages (auditd).",
+      "name": "ausearch"
+    }
+  ],
+  "id": "blue-team/auditd",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "ausearch",
+  "options": [],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

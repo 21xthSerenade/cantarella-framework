@@ -1,0 +1,28 @@
+{
+  "category": "blue-team",
+  "core_api": "^0.1.0",
+  "description": "Evaluates a system against a compliance profile with OpenSCAP and reports the pass and fail counts.",
+  "entry": "index.mjs",
+  "external_tools": [
+    {
+      "command": "oscap",
+      "install_hint": "Install OpenSCAP from your distribution packages (openscap-scanner).",
+      "name": "OpenSCAP"
+    }
+  ],
+  "id": "blue-team/openscap",
+  "kind": "wrapper",
+  "maintenance": "active",
+  "name": "OpenSCAP",
+  "options": [
+    {
+      "default": "xccdf_org.ssgproject.content_profile_standard",
+      "description": "Compliance profile to evaluate.",
+      "name": "profile",
+      "type": "string"
+    }
+  ],
+  "risk": "low",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

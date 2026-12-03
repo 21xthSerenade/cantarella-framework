@@ -3908,3 +3908,340 @@ test("discovery finds the v1.19.0 modules", async () => {
   }
   assert.ok(modules.length >= 172, `expected at least 172 modules, got ${modules.length}`);
 });
+
+test("wrapper-foremost counts carved files by type", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "foremost");
+  await writeFile(fake, "#!/bin/sh\nout=\"\"\nprev=\"\"\nfor a in \"$@\"; do if [ \"$prev\" = \"-o\" ]; then out=\"$a\"; fi; prev=\"$a\"; done\nmkdir -p \"$out/jpg\" \"$out/zip\"\nprintf 'x' > \"$out/jpg/00000001.jpg\"\nprintf 'x' > \"$out/jpg/00000002.jpg\"\nprintf 'x' > \"$out/zip/00000003.zip\"\necho \"done\"\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "forensics/foremost"), "/tmp/disk.img");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.total, 3);
+    assert.equal(result.data.carved.jpg, 2);
+    assert.equal(result.data.carved.zip, 1);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-sigma converts a rule to a query", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "sigma");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' 'index=main sourcetype=WinEventLog EventCode=4688 CommandLine=\"*powershell*\"'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "incident-response/sigma"), "/tmp/rule.yml");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.backend, "splunk");
+    assert.match(result.data.query, /powershell/);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-hayabusa parses the timeline CSV", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "hayabusa");
+  await writeFile(fake, "#!/bin/sh\nout=\"\"\nprev=\"\"\nfor a in \"$@\"; do if [ \"$prev\" = \"-o\" ]; then out=\"$a\"; fi; prev=\"$a\"; done\nprintf '%s\\n' 'Datetime,Computer,Level,RuleTitle,Details' '2026-12-03 07:00:00,PC01,high,Suspicious PowerShell,powershell -enc' '2026-12-03 07:01:00,PC01,medium,Logon Failure,4625' > \"$out\"\necho \"done\"\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "incident-response/hayabusa"), "/tmp/logs");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.events, 2);
+    assert.equal(result.data.by_level.high, 1);
+    assert.equal(result.data.by_level.medium, 1);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-chainsaw parses hunt detections", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "chainsaw");
+  await writeFile(fake, "#!/bin/sh\nout=\"\"\nprev=\"\"\nfor a in \"$@\"; do if [ \"$prev\" = \"--output\" ]; then out=\"$a\"; fi; prev=\"$a\"; done\nmkdir -p \"$out\"\nprintf '%s' '[{\"name\": \"Mimikatz Detection\", \"level\": \"high\"}, {\"name\": \"Suspicious Logon\", \"level\": \"medium\"}]' > \"$out/hunt.json\"\necho \"done\"\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "incident-response/chainsaw"), "/tmp/logs");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.detections.length, 2);
+    assert.equal(result.data.detections[0].name, "Mimikatz Detection");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("incident-response/velociraptor-import reads a JSON export", async () => {
+  const { writeFile } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fixture-"));
+  const fixture = path.join(dir, "velociraptor.json");
+  await writeFile(fixture, JSON.stringify([{ ClientId: "C.123", Hostname: "PC01" }, { ClientId: "C.456", Hostname: "PC02" }]));
+  const modules = await discoverModules(root);
+  const velociraptorImport = findModule(modules, "incident-response/velociraptor-import");
+  const outcome = await runModule(root, velociraptorImport, fixture);
+  assert.equal(outcome.status, "completed");
+  const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+  const result = results.events.find((event) => event.type === "result");
+  assert.equal(result.data.format, "json");
+  assert.equal(result.data.rows, 2);
+  assert.deepEqual(result.data.columns, ["ClientId", "Hostname"]);
+  const missing = await runModule(root, velociraptorImport, path.join(dir, "missing.json"));
+  assert.equal(missing.status, "failed");
+});
+
+test("vuln-management/qualys-import parses a Qualys XML report", async () => {
+  const { writeFile } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fixture-"));
+  const fixture = path.join(dir, "qualys.xml");
+  await writeFile(fixture, "<ASSET_DATA_REPORT><HOST_LIST><HOST><IP>192.168.1.10</IP><VULN_INFO_LIST><VULN_INFO><QID>12345</QID><SEVERITY>4</SEVERITY></VULN_INFO><VULN_INFO><QID>67890</QID><SEVERITY>3</SEVERITY></VULN_INFO></VULN_INFO_LIST></HOST></HOST_LIST></ASSET_DATA_REPORT>");
+  const modules = await discoverModules(root);
+  const qualysImport = findModule(modules, "vuln-management/qualys-import");
+  const outcome = await runModule(root, qualysImport, fixture);
+  assert.equal(outcome.status, "completed");
+  const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+  const result = results.events.find((event) => event.type === "result");
+  assert.deepEqual(result.data.hosts, ["192.168.1.10"]);
+  assert.equal(result.data.vulnerabilities.length, 2);
+  assert.equal(result.data.vulnerabilities[0].qid, "12345");
+  assert.equal(result.data.vulnerabilities[0].severity, "4");
+  const missing = await runModule(root, qualysImport, path.join(dir, "missing.xml"));
+  assert.equal(missing.status, "failed");
+});
+
+test("wrapper-openscap counts pass and fail results", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "oscap");
+  await writeFile(fake, "#!/bin/sh\nout=\"\"\nprev=\"\"\nfor a in \"$@\"; do if [ \"$prev\" = \"--results\" ]; then out=\"$a\"; fi; prev=\"$a\"; done\nprintf '%s' '<Benchmark><TestResult><rule-result idref=\"xccdf_rule_1\" result=\"pass\"/><rule-result idref=\"xccdf_rule_2\" result=\"fail\"/><rule-result idref=\"xccdf_rule_3\" result=\"pass\"/></TestResult></Benchmark>' > \"$out\"\necho \"done\"\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "blue-team/openscap"), "/tmp/ssg-ds.xml");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.pass, 2);
+    assert.equal(result.data.fail, 1);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-auditd parses ausearch records", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "ausearch");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' 'type=SYSCALL msg=audit(1770000000.000:1): arch=c000003e syscall=59' '----' 'type=EXECVE msg=audit(1770000000.000:2): argc=2' '----'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "blue-team/auditd"), "priv-esc");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.records, 2);
+    assert.deepEqual(result.data.types, ["EXECVE", "SYSCALL"]);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("reporting/docx-export builds a valid DOCX file", async () => {
+  const { writeFile } = await import("node:fs/promises");
+  const { inflateRawSync } = await import("node:zlib");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fixture-"));
+  const fixture = path.join(dir, "results.json");
+  await writeFile(fixture, JSON.stringify({ module: { id: "network/nmap" }, events: [
+    { type: "result", summary: "Nmap found 3 open ports.", data: { target: "example.com" } },
+    { type: "error", message: "oops" },
+  ] }));
+  const modules = await discoverModules(root);
+  const docxExport = findModule(modules, "reporting/docx-export");
+  const outcome = await runModule(root, docxExport, fixture);
+  assert.equal(outcome.status, "completed");
+  const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+  const result = results.events.find((event) => event.type === "result");
+  assert.equal(result.data.events, 2);
+  assert.ok(result.data.docx.startsWith("UEsDB"));
+  const bytes = Buffer.from(result.data.docx, "base64");
+  assert.equal(bytes[0], 0x50);
+  assert.equal(bytes[1], 0x4b);
+  const nameIndex = bytes.indexOf(Buffer.from("word/document.xml"));
+  assert.ok(nameIndex > 0);
+  const localHeaderStart = nameIndex - 30;
+  const compressedSize = bytes.readUInt32LE(localHeaderStart + 18);
+  const dataStart = nameIndex + "word/document.xml".length;
+  const documentXml = inflateRawSync(bytes.subarray(dataStart, dataStart + compressedSize)).toString("utf8");
+  assert.match(documentXml, /Nmap found 3 open ports\./);
+  const missing = await runModule(root, docxExport, path.join(dir, "missing.json"));
+  assert.equal(missing.status, "failed");
+});
+
+test("reporting/pdf-export builds a valid PDF file", async () => {
+  const { writeFile } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fixture-"));
+  const fixture = path.join(dir, "results.json");
+  await writeFile(fixture, JSON.stringify({ module: { id: "network/nmap" }, events: [
+    { type: "result", summary: "Nmap found 3 open ports.", data: { target: "example.com" } },
+    { type: "error", message: "oops" },
+  ] }));
+  const modules = await discoverModules(root);
+  const pdfExport = findModule(modules, "reporting/pdf-export");
+  const outcome = await runModule(root, pdfExport, fixture);
+  assert.equal(outcome.status, "completed");
+  const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+  const result = results.events.find((event) => event.type === "result");
+  assert.equal(result.data.events, 2);
+  assert.ok(result.data.pdf.startsWith("JVBERi"));
+  const text = Buffer.from(result.data.pdf, "base64").toString("utf8");
+  assert.match(text, /^%PDF-1\.4/);
+  assert.match(text, /Nmap found 3 open ports\./);
+  assert.match(text, /%%EOF$/);
+  const missing = await runModule(root, pdfExport, path.join(dir, "missing.json"));
+  assert.equal(missing.status, "failed");
+});
+
+test("wrapper-beef reports the installed version", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "beef");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' 'BeEF version 0.5.4.0'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "exploitation/beef"), "localhost");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.version, "0.5.4.0");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-sliver reports the installed version", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "sliver-server");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' 'v1.5.42'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "exploitation/sliver"), "localhost");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.version, "1.5.42");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-covenant reports the installed version", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "Covenant");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' 'Covenant 0.7'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "exploitation/covenant"), "localhost");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.version, "0.7");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("wrapper-mythic reports service status", async () => {
+  const { writeFile, chmod, mkdir } = await import("node:fs/promises");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  const binDir = path.join(dir, "bin");
+  await mkdir(binDir);
+  const fake = path.join(binDir, "mythic");
+  await writeFile(fake, "#!/bin/sh\nprintf '%s\\n' 'mythic_server: running' 'mythic_postgres: running' 'mythic_redis: stopped'\n");
+  await chmod(fake, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${binDir}:${oldPath}`;
+  try {
+    const modules = await discoverModules(root);
+    const outcome = await runModule(root, findModule(modules, "exploitation/mythic"), "localhost");
+    assert.equal(outcome.status, "completed");
+    const results = JSON.parse(await readFile(outcome.resultsPath, "utf8"));
+    const result = results.events.find((event) => event.type === "result");
+    assert.equal(result.data.services.length, 3);
+    assert.equal(result.data.services[0].status, "running");
+    assert.equal(result.data.services[2].status, "stopped");
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("discovery finds the v1.20.0 modules", async () => {
+  const modules = await discoverModules(root);
+  for (const id of ["forensics/foremost", "incident-response/sigma", "incident-response/hayabusa", "incident-response/chainsaw", "blue-team/openscap", "blue-team/auditd", "exploitation/beef", "exploitation/sliver", "exploitation/covenant", "exploitation/mythic"]) {
+    const found = findModule(modules, id);
+    assert.ok(found, id);
+    assert.equal(found.manifest.kind, "wrapper");
+  }
+  for (const id of ["incident-response/velociraptor-import", "vuln-management/qualys-import", "reporting/docx-export", "reporting/pdf-export"]) {
+    const found = findModule(modules, id);
+    assert.ok(found, id);
+    assert.equal(found.manifest.kind, "native");
+  }
+  assert.ok(modules.length >= 186, `expected at least 186 modules, got ${modules.length}`);
+});

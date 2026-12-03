@@ -1,0 +1,14 @@
+{
+  "category": "vuln-management",
+  "core_api": "^0.1.0",
+  "description": "Imports hosts and vulnerabilities from a Qualys XML report and reports them.",
+  "entry": "index.mjs",
+  "id": "vuln-management/qualys-import",
+  "kind": "native",
+  "maintenance": "active",
+  "name": "Qualys Import",
+  "options": [],
+  "risk": "info",
+  "schema_version": 1,
+  "version": "0.1.0"
+}

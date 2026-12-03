@@ -1,0 +1,14 @@
+{
+  "category": "incident-response",
+  "core_api": "^0.1.0",
+  "description": "Imports rows from a Velociraptor query export and reports what it contains.",
+  "entry": "index.mjs",
+  "id": "incident-response/velociraptor-import",
+  "kind": "native",
+  "maintenance": "active",
+  "name": "Velociraptor Import",
+  "options": [],
+  "risk": "info",
+  "schema_version": 1,
+  "version": "0.1.0"
+}
