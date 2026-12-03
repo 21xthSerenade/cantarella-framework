@@ -296,6 +296,7 @@
           <a href="#home">Home</a>
           <a href="#modules">Modules</a>
           <a href="#cli">CLI Guide</a>
+          <a href="#install-tools" data-i18n="navInstall">Install Tools</a>
           <a href="#gui">GUI Guide</a>
           <a href="#getting-started">Getting Started</a>
           <a href="#faq">FAQ</a>
@@ -318,7 +319,7 @@
           <p class="tagline-id" data-i18n="taglineSub">Elegant on the outside, dangerous inside.</p>
           <div class="hero-meta">
             <span data-i18n="heroMeta">186 modules &middot; 22 categories</span>
-            <span class="ver" data-i18n="verBadge">v1.22.2 &middot; latest</span>
+            <span class="ver" data-i18n="verBadge">v1.23.1 &middot; latest</span>
           </div>
           <div class="install">
             <code id="installCmd">npm install -g cantarella-framework</code>
@@ -371,7 +372,7 @@
       <!-- ================= CLI GUIDE ================= -->
       <section class="sec" id="cli" aria-labelledby="cli-h">
         <h2 id="cli-h">CLI Guide — <span data-i18n="cliConsole">the</span> <span style="font-family:'JetBrains Mono',monospace;font-size:.82em">canta</span> <span data-i18n="cliConsole2">console</span></h2>
-        <p class="lead" data-i18n="cliLead">Run <code class="inl">canta</code> with no arguments to open the interactive console. Its main menu lists all 22 categories, then Help, Update, Settings, GUI, and Exit. On a wide terminal the menu becomes a two-column grid; on a narrow one (such as Termux in portrait) it becomes a single scrollable column, and it adjusts live when the terminal is resized.</p>
+        <p class="lead" data-i18n="cliLead">Run <code class="inl">canta</code> with no arguments to open the interactive console. Its main menu lists all 22 categories, then Help, Install tools, Update, Settings, GUI, and Exit. On a wide terminal the menu becomes a two-column grid; on a narrow one (such as Termux in portrait) it becomes a single scrollable column, and it adjusts live when the terminal is resized.</p>
         <div class="term" role="img" aria-label="Example of the Cantarella console header in a terminal: framework version, total modules, external tools, workspace, and update status" data-i18n-aria="term1Aria">
           <div class="term-bar"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#39c5bb"></span><span data-i18n="term1Bar">canta — main menu</span></div>
           <div class="term-body"><pre><span class="t-teal">   ____            _                 _ _</span>
@@ -381,7 +382,7 @@
 <span class="t-teal">  \____\__,_|_| |_|\__\__,_|_|  \___|_|_|\__,_|</span>
 <span class="t-dim">        F r a m e w o r k</span>
 
-<span class="t-wht">Version</span>        <span class="t-dim">1.22.2</span>
+<span class="t-wht">Version</span>        <span class="t-dim">1.23.1</span>
 <span class="t-wht">Modules</span>        <span class="t-dim">186 (127 wrappers · 59 native)</span>
 <span class="t-wht">External tools</span> <span class="t-dim" data-i18n="termExt">checked by doctor in the background</span>
 <span class="t-wht">Update</span>         <span class="t-teal">Up to date</span>
@@ -397,11 +398,32 @@
             <tr><td>run &lt;module&gt; &lt;target&gt;</td><td data-i18n="cmdRun">Runs a module against a target, for example <span style="font-family:'JetBrains Mono',monospace">run web/nuclei https://example.com</span>.</td></tr>
             <tr><td>/</td><td data-i18n="cmdPalette">Opens the command palette: filter all categories, modules, and commands, then press Enter to jump.</td></tr>
             <tr><td>gui</td><td data-i18n="cmdGui">Opens the GUI info screen and starts the local GUI server.</td></tr>
+            <tr><td>install / pkg</td><td data-i18n="cmdInstall">Opens the Install Tools manager (also <code class="inl">canta install</code> / <code class="inl">canta pkg</code> from the shell): pick from 126 external tools, see each tool's install source and warnings first, then install.</td></tr>
+            <tr><td>update tools</td><td data-i18n="cmdUpdateTools">Actually updates your installed external tools through the same source they were installed from — it is no longer a placeholder.</td></tr>
             <tr><td>update core</td><td data-i18n="cmdUpdate">Updates Cantarella from npm.</td></tr>
             <tr><td>exit / quit</td><td data-i18n="cmdExit">Leaves the console. Ctrl+C at the main menu shows the GoodBye screen.</td></tr>
           </tbody>
         </table>
         <p style="color:var(--ink-2)" data-i18n="cliFoot">Navigation: arrow keys (and <code class="inl">j</code>/<code class="inl">k</code>), number keys to jump directly, <code class="inl">Esc</code> to go back. When the console opens, doctor runs automatically in the background to count the ready tools — without blocking startup.</p>
+      </section>
+
+      <!-- ================= INSTALL TOOLS ================= -->
+      <section class="sec" id="install-tools" aria-labelledby="install-tools-h">
+        <h2 id="install-tools-h" data-i18n="installH">Install Tools — new in v1.23.0</h2>
+        <p class="lead" data-i18n="installLead">Since v1.23.0, Cantarella can install the external tools its wrappers need — you no longer have to hunt down each one by hand. Open it from the <b>Install tools</b> item in the main menu, type <code class="inl">install</code> (or <code class="inl">pkg</code>) at the <code class="inl">canta &gt;</code> prompt, or run <code class="inl">canta install</code> / <code class="inl">canta pkg</code> directly from your shell. It covers <b>126 tools</b> — the distinct external commands behind the 127 wrapper modules — and <code class="inl">canta doctor</code> reads the same list, so what doctor reports is exactly what the installer can set up.</p>
+        <div class="rows">
+          <div class="row"><div class="n">01</div><div><h3 data-i18n="inst1H">The source is shown before anything installs</h3><p data-i18n="inst1P">Every tool carries an explicit install recipe per platform, shown up front before you confirm: <code class="inl">apt</code>, <code class="inl">brew</code>, <code class="inl">pkg</code> (Termux), <code class="inl">go</code>, <code class="inl">pipx</code>, <code class="inl">gem</code>, <code class="inl">npm</code>, <code class="inl">cargo</code>, GitHub releases, or manual install where no package exists. No silent downloads, no mystery scripts.</p></div></div>
+          <div class="row"><div class="n">02</div><div><h3 data-i18n="inst2H">Warnings first, install second</h3><p data-i18n="inst2P">Each tool shows its info and warnings before installing — for example, wireless tools need real Wi-Fi hardware and will not work properly inside WSL or a VM, some tools want a GPU, a commercial license, or an API key. You see that before anything is touched, not after.</p></div></div>
+          <div class="row"><div class="n">03</div><div><h3 data-i18n="inst3H">Windows means WSL — no exceptions</h3><p data-i18n="inst3P">On Windows, Cantarella requires WSL. The installer detects Windows, checks for WSL, guides you through installing WSL plus a Kali or Ubuntu distro if it is missing, and then installs tools inside WSL exactly as on Linux. There is no native Windows or winget path. Linux and macOS install directly.</p></div></div>
+          <div class="row"><div class="n">04</div><div><h3 data-i18n="inst4H"><code class="inl">canta update tools</code> actually works now</h3><p data-i18n="inst4P">Updating is no longer a placeholder: <code class="inl">canta update tools</code> updates your installed external tools through the same source each one was installed from.</p></div></div>
+          <div class="row"><div class="n">05</div><div><h3 data-i18n="inst5H">Fixed in v1.23.1: Go installs</h3><p data-i18n="inst5P">v1.23.1 — the current release — fixes the Go install bug where tool manifests already ending in <code class="inl">@latest</code> got a second one appended (<code class="inl">…@latest@latest</code>) and the install failed. Go-based tools such as Nuclei, httpx, Subfinder, Katana, Amass, and ffuf now install cleanly with exactly one <code class="inl">@latest</code>.</p></div></div>
+        </div>
+        <div class="term" style="margin-top:22px" role="img" aria-label="Example commands for the Cantarella Install Tools manager" data-i18n-aria="termInstallAria">
+          <div class="term-bar"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#39c5bb"></span><span>terminal</span></div>
+          <div class="term-body"><pre><span class="t-purp">$</span> <span class="t-wht">canta install</span>        <span class="t-dim" data-i18n="termInst1"># alias: canta pkg</span>
+<span class="t-purp">$</span> <span class="t-wht">canta doctor</span>         <span class="t-dim" data-i18n="termInst2"># see which of the 126 tools are ready</span>
+<span class="t-purp">$</span> <span class="t-wht">canta update tools</span>   <span class="t-dim" data-i18n="termInst3"># update installed tools via their own source</span></pre></div>
+        </div>
       </section>
 
       <!-- ================= GUI GUIDE ================= -->
@@ -439,7 +461,8 @@
         <p class="lead" data-i18n="gsLead">You need <b>Node.js 22 or newer</b>. Cantarella is written in Node.js and shipped as an npm package — the CLI console and the local GUI run from the same package. Four steps and you can run your first module.</p>
         <div class="steps">
           <div class="step"><span class="k" data-i18n="step1K">STEP 1</span><h3 data-i18n="step1H">Install from npm</h3><p data-i18n="step1P">Install globally so the <code class="inl">canta</code> command is available everywhere.</p><pre>npm install -g cantarella-framework</pre></div>
-          <div class="step"><span class="k" data-i18n="step2K">STEP 2</span><h3 data-i18n="step2H">Check your setup with doctor</h3><p data-i18n="step2P">Doctor checks your Node.js version, your workspace, and the 127 external tools. Missing tools are normal — you install tools yourself through your system's package manager, never through Cantarella.</p><pre>canta doctor</pre></div>
+          <div class="step"><span class="k" data-i18n="step2K">STEP 2</span><h3 data-i18n="step2H">Check your setup, then install tools</h3><p data-i18n="step2P">Doctor checks your Node.js version, your workspace, and which of the 126 external tools are ready. For anything missing, run <code class="inl">canta install</code> (alias <code class="inl">canta pkg</code>) — since v1.23.0 the Install Tools manager shows each tool's install source and warnings first, then installs it for you.</p><pre>canta doctor
+canta install</pre></div>
           <div class="step"><span class="k" data-i18n="step3K">STEP 3</span><h3 data-i18n="step3H">Open the console, or run directly</h3><p data-i18n="step3P">Open the interactive menu with <code class="inl">canta</code>, or run a module straight from the terminal:</p><pre>canta
 canta run recon/subdomain-finder --target example.com
 canta run web/nuclei --target https://example.com
@@ -467,7 +490,7 @@ canta report --format html</pre></div>
         </details>
         <details>
           <summary data-i18n="faq2Q">Does Cantarella install tools like Nmap or Nuclei for me?</summary>
-          <div class="a"><p data-i18n="faq2A">No. A wrapper runs the original tool and normalizes its output; the tool itself is installed and updated by you through your system's package manager (for example <code class="inl">apt install nmap</code> on Debian/Ubuntu/Kali/Parrot). <code class="inl">canta doctor</code> tells you which tools are ready and which are not. Those tools belong to their own authors — see the Credits section below.</p></div>
+          <div class="a"><p data-i18n="faq2A">Yes — since v1.23.0. Run <code class="inl">canta install</code> (alias <code class="inl">canta pkg</code>) or pick <b>Install tools</b> in the main menu. The manager covers 126 tools and always shows the install source first — <code class="inl">apt</code>, <code class="inl">brew</code>, <code class="inl">pkg</code>, <code class="inl">go</code>, <code class="inl">pipx</code>, <code class="inl">gem</code>, <code class="inl">npm</code>, <code class="inl">cargo</code>, GitHub releases, or manual — plus any warnings (real hardware, GPU, license, API key) before you confirm. On Windows it installs inside WSL only. You can still install any tool yourself through your system's package manager if you prefer, and <code class="inl">canta update tools</code> now updates installed tools through their own source. Those tools belong to their own authors — see the Credits section below.</p></div>
         </details>
         <details>
           <summary data-i18n="faq3Q">Which Node.js version do I need?</summary>
@@ -489,6 +512,10 @@ canta report --format html</pre></div>
           <summary data-i18n="faq7Q">What is this website built with?</summary>
           <div class="a"><p data-i18n="faq7A">A static HTML, CSS, and JavaScript page in a single file — no framework and no build step, so it stays light to open anywhere, including on a phone.</p></div>
         </details>
+        <details>
+          <summary data-i18n="faq8Q">What changed in v1.23.0 and v1.23.1?</summary>
+          <div class="a"><p data-i18n="faq8A">v1.23.0 added the Install Tools manager: <code class="inl">canta install</code> (alias <code class="inl">canta pkg</code>), an <b>Install tools</b> item in the main menu, explicit install sources for 126 tools, WSL-only installs on Windows, and a working <code class="inl">canta update tools</code>. v1.23.1, the current release, fixes the Go install bug that produced a double <code class="inl">@latest</code> and made Go-based tools fail to install. Module counts are unchanged: 186 modules, 22 categories, 127 wrappers, 59 native.</p></div>
+        </details>
       </section>
 
       <!-- ================= CREDITS ================= -->
@@ -496,7 +523,7 @@ canta report --format html</pre></div>
         <h2 id="credits-h" data-i18n="creditsH">Credits &amp; Attribution</h2>
         <p class="lead" data-i18n="creditsLead">Cantarella stands on the shoulders of the security community. The 127 wrapper modules do not reinvent their tools — each one runs an existing, independently developed tool and normalizes its output. All credit for those tools belongs to their authors and projects.</p>
         <div class="cred-note">
-          <p data-i18n="creditsNote1"><b>Nothing here is claimed as original work.</b> Every external tool listed below is the property of its respective authors and organizations, is governed by its own license, and must be installed by you from its official source. Cantarella only provides the wrapper, the unified module contract, and the reporting around it.</p>
+          <p data-i18n="creditsNote1"><b>Nothing here is claimed as original work.</b> Every external tool listed below is the property of its respective authors and organizations and is governed by its own license. Whether you install a tool yourself or through <code class="inl">canta install</code>, it always comes from that tool's official source — the installer changes who runs the command, never who owns the tool. Cantarella only provides the wrapper, the unified module contract, and the reporting around it.</p>
           <p data-i18n="creditsNote2">The 59 native modules — the core engine, console, GUI, report importers and exporters, and utility modules — are original Cantarella code, released under the Apache-2.0 license. If you are the author of a tool listed here and would like its credit worded differently, please open an issue on GitHub.</p>
         </div>
         <div class="cred-grid">
@@ -559,7 +586,7 @@ canta report --format html</pre></div>
 
     <footer>
       <div class="wrap">
-        <span><b style="color:var(--ink)">Cantarella Framework</b> v1.22.2 &middot; <span data-i18n="footLicense">Apache-2.0 License</span></span>
+        <span><b style="color:var(--ink)">Cantarella Framework</b> v1.23.1 &middot; <span data-i18n="footLicense">Apache-2.0 License</span></span>
         <a href="https://github.com/21xthSerenade/cantarella-framework/releases" target="_blank" rel="noopener">Releases</a>
         <a href="#credits" data-i18n="footCredits">Tool credits</a>
         <a href="#home" data-i18n="footTop">Back to top</a>
@@ -573,10 +600,10 @@ canta report --format html</pre></div>
       var I18N = {
         en: {
           navAria: 'Main navigation', menuOpen: 'Open menu', statsAria: 'Cantarella in numbers',
-          navCredits: 'Credits',
+          navCredits: 'Credits', navInstall: 'Install Tools',
           tagline: 'One framework, many branches.',
           taglineSub: 'Elegant on the outside, dangerous inside.',
-          heroMeta: '186 modules · 22 categories', verBadge: 'v1.22.2 · latest',
+          heroMeta: '186 modules · 22 categories', verBadge: 'v1.23.1 · latest',
           ctaStart: 'Get Started', copy: 'Copy', copied: 'Copied ✓',
           stat1: 'ready-to-use modules', stat2: 'module categories', stat3: 'external tool wrappers', stat4: 'native Cantarella modules',
           aboutH: 'A workbench for security testing',
@@ -597,7 +624,7 @@ canta report --format html</pre></div>
           noResult: 'No category matches. Try another keyword.',
           modulesFoot: 'Full per-module list: run <code class="inl">canta modules list</code> or <code class="inl">canta modules info &lt;id&gt;</code> in your terminal.',
           cliConsole: 'the', cliConsole2: 'console',
-          cliLead: 'Run <code class="inl">canta</code> with no arguments to open the interactive console. Its main menu lists all 22 categories, then Help, Update, Settings, GUI, and Exit. On a wide terminal the menu becomes a two-column grid; on a narrow one (such as Termux in portrait) it becomes a single scrollable column, and it adjusts live when the terminal is resized.',
+          cliLead: 'Run <code class="inl">canta</code> with no arguments to open the interactive console. Its main menu lists all 22 categories, then Help, Install tools, Update, Settings, GUI, and Exit. On a wide terminal the menu becomes a two-column grid; on a narrow one (such as Termux in portrait) it becomes a single scrollable column, and it adjusts live when the terminal is resized.',
           term1Aria: 'Example of the Cantarella console header in a terminal: framework version, total modules, external tools, workspace, and update status',
           term1Bar: 'canta — main menu', termExt: 'checked by doctor in the background',
           cmdTh1: 'Command at the', cmdTh1b: 'prompt', cmdTh2: 'What it does',
@@ -607,9 +634,25 @@ canta report --format html</pre></div>
           cmdRun: 'Runs a module against a target, for example <span style="font-family:\'JetBrains Mono\',monospace">run web/nuclei https://example.com</span>.',
           cmdPalette: 'Opens the command palette: filter all categories, modules, and commands, then press Enter to jump.',
           cmdGui: 'Opens the GUI info screen and starts the local GUI server.',
+          cmdInstall: 'Opens the Install Tools manager (also <code class="inl">canta install</code> / <code class="inl">canta pkg</code> from the shell): pick from 126 external tools, see each tool\'s install source and warnings first, then install.',
+          cmdUpdateTools: 'Actually updates your installed external tools through the same source they were installed from — it is no longer a placeholder.',
           cmdUpdate: 'Updates Cantarella from npm.',
           cmdExit: 'Leaves the console. Ctrl+C at the main menu shows the GoodBye screen.',
           cliFoot: 'Navigation: arrow keys (and <code class="inl">j</code>/<code class="inl">k</code>), number keys to jump directly, <code class="inl">Esc</code> to go back. When the console opens, doctor runs automatically in the background to count the ready tools — without blocking startup.',
+          installH: 'Install Tools — new in v1.23.0',
+          installLead: 'Since v1.23.0, Cantarella can install the external tools its wrappers need — you no longer have to hunt down each one by hand. Open it from the <b>Install tools</b> item in the main menu, type <code class="inl">install</code> (or <code class="inl">pkg</code>) at the <code class="inl">canta &gt;</code> prompt, or run <code class="inl">canta install</code> / <code class="inl">canta pkg</code> directly from your shell. It covers <b>126 tools</b> — the distinct external commands behind the 127 wrapper modules — and <code class="inl">canta doctor</code> reads the same list, so what doctor reports is exactly what the installer can set up.',
+          inst1H: 'The source is shown before anything installs',
+          inst1P: 'Every tool carries an explicit install recipe per platform, shown up front before you confirm: <code class="inl">apt</code>, <code class="inl">brew</code>, <code class="inl">pkg</code> (Termux), <code class="inl">go</code>, <code class="inl">pipx</code>, <code class="inl">gem</code>, <code class="inl">npm</code>, <code class="inl">cargo</code>, GitHub releases, or manual install where no package exists. No silent downloads, no mystery scripts.',
+          inst2H: 'Warnings first, install second',
+          inst2P: 'Each tool shows its info and warnings before installing — for example, wireless tools need real Wi-Fi hardware and will not work properly inside WSL or a VM, some tools want a GPU, a commercial license, or an API key. You see that before anything is touched, not after.',
+          inst3H: 'Windows means WSL — no exceptions',
+          inst3P: 'On Windows, Cantarella requires WSL. The installer detects Windows, checks for WSL, guides you through installing WSL plus a Kali or Ubuntu distro if it is missing, and then installs tools inside WSL exactly as on Linux. There is no native Windows or winget path. Linux and macOS install directly.',
+          inst4H: '<code class="inl">canta update tools</code> actually works now',
+          inst4P: 'Updating is no longer a placeholder: <code class="inl">canta update tools</code> updates your installed external tools through the same source each one was installed from.',
+          inst5H: 'Fixed in v1.23.1: Go installs',
+          inst5P: 'v1.23.1 — the current release — fixes the Go install bug where tool manifests already ending in <code class="inl">@latest</code> got a second one appended (<code class="inl">…@latest@latest</code>) and the install failed. Go-based tools such as Nuclei, httpx, Subfinder, Katana, Amass, and ffuf now install cleanly with exactly one <code class="inl">@latest</code>.',
+          termInstallAria: 'Example commands for the Cantarella Install Tools manager',
+          termInst1: '# alias: canta pkg', termInst2: '# see which of the 126 tools are ready', termInst3: '# update installed tools via their own source',
           guiH: 'GUI Guide — the local web dashboard',
           guiLead: 'The GUI runs on the same engine as the CLI. Run <code class="inl">canta gui</code>, then open <code class="inl">http://127.0.0.1:7331</code> in your browser. The server only runs while you open it, binds only to localhost, and can be installed as a PWA from the browser.',
           guiDash: 'Live stats, a 7-day usage chart, most-used modules, Quick Run, run output that survives page changes, and a clickable history.',
@@ -623,7 +666,7 @@ canta report --format html</pre></div>
           guiFoot: 'The GUI sidebar collapses into an icon rail, and on narrow screens becomes a slide-in panel behind the hamburger button. <code class="inl">Ctrl+K</code> opens global search, the counterpart of the <code class="inl">/</code> palette in the CLI.',
           gsLead: 'You need <b>Node.js 22 or newer</b>. Cantarella is written in Node.js and shipped as an npm package — the CLI console and the local GUI run from the same package. Four steps and you can run your first module.',
           step1K: 'STEP 1', step1H: 'Install from npm', step1P: 'Install globally so the <code class="inl">canta</code> command is available everywhere.',
-          step2K: 'STEP 2', step2H: 'Check your setup with doctor', step2P: 'Doctor checks your Node.js version, your workspace, and the 127 external tools. Missing tools are normal — you install tools yourself through your system\'s package manager, never through Cantarella.',
+          step2K: 'STEP 2', step2H: 'Check your setup, then install tools', step2P: 'Doctor checks your Node.js version, your workspace, and which of the 126 external tools are ready. For anything missing, run <code class="inl">canta install</code> (alias <code class="inl">canta pkg</code>) — since v1.23.0 the Install Tools manager shows each tool\'s install source and warnings first, then installs it for you.',
           step3K: 'STEP 3', step3H: 'Open the console, or run directly', step3P: 'Open the interactive menu with <code class="inl">canta</code>, or run a module straight from the terminal:',
           step4K: 'STEP 4', step4H: 'Review results & build a report', step4P: 'Every run lands in the history and can be exported as a report.',
           gsFoot: 'Prefer a visual interface? Run <code class="inl">canta gui</code> and open <code class="inl">http://127.0.0.1:7331</code>. Installing from source and Linux notes live in the <a href="https://github.com/21xthSerenade/cantarella-framework" target="_blank" rel="noopener">GitHub repo</a>.',
@@ -632,7 +675,7 @@ canta report --format html</pre></div>
           faq1Q: 'Is Cantarella a cloud service?',
           faq1A: 'No. Everything runs locally on your machine. There is no account and no central server, and the GUI binds only to <code class="inl">127.0.0.1</code> with no login — so never expose the GUI to the public internet.',
           faq2Q: 'Does Cantarella install tools like Nmap or Nuclei for me?',
-          faq2A: 'No. A wrapper runs the original tool and normalizes its output; the tool itself is installed and updated by you through your system\'s package manager (for example <code class="inl">apt install nmap</code> on Debian/Ubuntu/Kali/Parrot). <code class="inl">canta doctor</code> tells you which tools are ready and which are not. Those tools belong to their own authors — see the Credits section below.',
+          faq2A: 'Yes — since v1.23.0. Run <code class="inl">canta install</code> (alias <code class="inl">canta pkg</code>) or pick <b>Install tools</b> in the main menu. The manager covers 126 tools and always shows the install source first — <code class="inl">apt</code>, <code class="inl">brew</code>, <code class="inl">pkg</code>, <code class="inl">go</code>, <code class="inl">pipx</code>, <code class="inl">gem</code>, <code class="inl">npm</code>, <code class="inl">cargo</code>, GitHub releases, or manual — plus any warnings (real hardware, GPU, license, API key) before you confirm. On Windows it installs inside WSL only. You can still install any tool yourself through your system\'s package manager if you prefer, and <code class="inl">canta update tools</code> now updates installed tools through their own source. Those tools belong to their own authors — see the Credits section below.',
           faq3Q: 'Which Node.js version do I need?',
           faq3A: 'Node.js 22 or newer. The first-run setup (the Node 22 check and workspace creation) happens inside the CLI the first time you run it.',
           faq4Q: 'What is the difference between wrapper and native modules?',
@@ -643,9 +686,11 @@ canta report --format html</pre></div>
           faq6A: 'Yes. A module is a folder with a <code class="inl">module.json</code> and an entry file that answers a JSON request with JSON Lines events. You can write it in Node.js, Python, Go, or TypeScript, install it from a folder or npm, and verify it with a SHA-256 checksum.',
           faq7Q: 'What is this website built with?',
           faq7A: 'A static HTML, CSS, and JavaScript page in a single file — no framework and no build step, so it stays light to open anywhere, including on a phone.',
+          faq8Q: 'What changed in v1.23.0 and v1.23.1?',
+          faq8A: 'v1.23.0 added the Install Tools manager: <code class="inl">canta install</code> (alias <code class="inl">canta pkg</code>), an <b>Install tools</b> item in the main menu, explicit install sources for 126 tools, WSL-only installs on Windows, and a working <code class="inl">canta update tools</code>. v1.23.1, the current release, fixes the Go install bug that produced a double <code class="inl">@latest</code> and made Go-based tools fail to install. Module counts are unchanged: 186 modules, 22 categories, 127 wrappers, 59 native.',
           creditsH: 'Credits & Attribution',
           creditsLead: 'Cantarella stands on the shoulders of the security community. The 127 wrapper modules do not reinvent their tools — each one runs an existing, independently developed tool and normalizes its output. All credit for those tools belongs to their authors and projects.',
-          creditsNote1: '<b>Nothing here is claimed as original work.</b> Every external tool listed below is the property of its respective authors and organizations, is governed by its own license, and must be installed by you from its official source. Cantarella only provides the wrapper, the unified module contract, and the reporting around it.',
+          creditsNote1: '<b>Nothing here is claimed as original work.</b> Every external tool listed below is the property of its respective authors and organizations and is governed by its own license. Whether you install a tool yourself or through <code class="inl">canta install</code>, it always comes from that tool\'s official source — the installer changes who runs the command, never who owns the tool. Cantarella only provides the wrapper, the unified module contract, and the reporting around it.',
           creditsNote2: 'The 59 native modules — the core engine, console, GUI, report importers and exporters, and utility modules — are original Cantarella code, released under the Apache-2.0 license. If you are the author of a tool listed here and would like its credit worded differently, please open an issue on GitHub.',
           credG1: 'Network, recon & OSINT', credG2: 'Web & API security', credG3: 'Passwords & credentials',
           credG4: 'Wireless & radio', credG5: 'Mobile security', credG6: 'Internal network & directory services',
@@ -665,10 +710,10 @@ canta report --format html</pre></div>
         },
         id: {
           navAria: 'Navigasi utama', menuOpen: 'Buka menu', statsAria: 'Angka Cantarella',
-          navCredits: 'Kredit',
+          navCredits: 'Kredit', navInstall: 'Install Tools',
           tagline: 'Satu framework, banyak cabang.',
           taglineSub: 'Elegan di luar, berbahaya di dalam.',
-          heroMeta: '186 modul · 22 kategori', verBadge: 'v1.22.2 · terbaru',
+          heroMeta: '186 modul · 22 kategori', verBadge: 'v1.23.1 · terbaru',
           ctaStart: 'Mulai Pakai', copy: 'Salin', copied: 'Tersalin ✓',
           stat1: 'modul siap pakai', stat2: 'kategori modul', stat3: 'wrapper tools eksternal', stat4: 'modul native Cantarella',
           aboutH: 'Meja kerja untuk security testing',
@@ -689,7 +734,7 @@ canta report --format html</pre></div>
           noResult: 'Tidak ada kategori yang cocok. Coba kata kunci lain.',
           modulesFoot: 'Daftar lengkap per modul: jalankan <code class="inl">canta modules list</code> atau <code class="inl">canta modules info &lt;id&gt;</code> di terminal.',
           cliConsole: 'konsol', cliConsole2: '',
-          cliLead: 'Jalankan <code class="inl">canta</code> tanpa argumen untuk membuka konsol interaktif. Menu utamanya menampilkan semua 22 kategori, lalu Help, Update, Settings, GUI, dan Exit. Di terminal lebar menunya jadi grid dua kolom; di terminal sempit (misalnya Termux portrait) jadi satu kolom yang bisa di-scroll, dan menyesuaikan langsung saat terminal di-resize.',
+          cliLead: 'Jalankan <code class="inl">canta</code> tanpa argumen untuk membuka konsol interaktif. Menu utamanya menampilkan semua 22 kategori, lalu Help, Install tools, Update, Settings, GUI, dan Exit. Di terminal lebar menunya jadi grid dua kolom; di terminal sempit (misalnya Termux portrait) jadi satu kolom yang bisa di-scroll, dan menyesuaikan langsung saat terminal di-resize.',
           term1Aria: 'Contoh tampilan header konsol Cantarella di terminal: versi framework, total modul, external tools, workspace, dan status update',
           term1Bar: 'canta — menu utama', termExt: 'diperiksa doctor di background',
           cmdTh1: 'Perintah di prompt', cmdTh1b: '', cmdTh2: 'Fungsinya',
@@ -699,9 +744,25 @@ canta report --format html</pre></div>
           cmdRun: 'Menjalankan modul ke target, misalnya <span style="font-family:\'JetBrains Mono\',monospace">run web/nuclei https://example.com</span>.',
           cmdPalette: 'Membuka command palette: saring semua kategori, modul, dan perintah, lalu Enter untuk lompat.',
           cmdGui: 'Membuka layar info GUI dan menjalankan server GUI lokal.',
+          cmdInstall: 'Membuka manager Install Tools (juga <code class="inl">canta install</code> / <code class="inl">canta pkg</code> dari shell): pilih dari 126 tools eksternal, lihat source install dan warning tiap tool dulu, baru install.',
+          cmdUpdateTools: 'Beneran memperbarui tools eksternal yang terpasang lewat source yang sama dengan saat tool itu di-install — bukan placeholder lagi.',
           cmdUpdate: 'Memperbarui Cantarella dari npm.',
           cmdExit: 'Keluar dari konsol. Ctrl+C di menu utama menampilkan layar GoodBye.',
           cliFoot: 'Navigasi: tombol panah (dan <code class="inl">j</code>/<code class="inl">k</code>), tombol angka untuk lompat langsung, <code class="inl">Esc</code> untuk kembali. Saat konsol dibuka, doctor jalan otomatis di background untuk menghitung tools yang siap — tanpa memblokir startup.',
+          installH: 'Install Tools — baru di v1.23.0',
+          installLead: 'Sejak v1.23.0, Cantarella bisa menginstall tools eksternal yang dibutuhkan wrapper-nya — kamu tidak perlu lagi berburu satu per satu. Buka dari item <b>Install tools</b> di menu utama, ketik <code class="inl">install</code> (atau <code class="inl">pkg</code>) di prompt <code class="inl">canta &gt;</code>, atau jalankan <code class="inl">canta install</code> / <code class="inl">canta pkg</code> langsung dari shell. Cakupannya <b>126 tools</b> — perintah eksternal yang berbeda di balik 127 modul wrapper — dan <code class="inl">canta doctor</code> membaca daftar yang sama, jadi yang dilaporkan doctor persis yang bisa dipasang installer.',
+          inst1H: 'Source ditampilkan sebelum apa pun ter-install',
+          inst1P: 'Setiap tool membawa resep install eksplisit per platform, ditampilkan di depan sebelum kamu konfirmasi: <code class="inl">apt</code>, <code class="inl">brew</code>, <code class="inl">pkg</code> (Termux), <code class="inl">go</code>, <code class="inl">pipx</code>, <code class="inl">gem</code>, <code class="inl">npm</code>, <code class="inl">cargo</code>, GitHub releases, atau install manual kalau tidak ada package-nya. Tidak ada download diam-diam, tidak ada script misterius.',
+          inst2H: 'Warning dulu, install kemudian',
+          inst2P: 'Setiap tool menampilkan info dan warning-nya sebelum install — misalnya tools wireless butuh hardware Wi-Fi beneran dan tidak jalan semestinya di dalam WSL atau VM, sebagian tool butuh GPU, lisensi komersial, atau API key. Itu kamu lihat sebelum apa pun disentuh, bukan sesudahnya.',
+          inst3H: 'Windows artinya WSL — tanpa pengecualian',
+          inst3P: 'Di Windows, Cantarella wajib WSL. Installer mendeteksi Windows, mengecek WSL, memandu install WSL plus distro Kali atau Ubuntu kalau belum ada, lalu menginstall tools di dalam WSL persis seperti di Linux. Tidak ada jalur Windows native atau winget. Linux dan macOS install langsung.',
+          inst4H: '<code class="inl">canta update tools</code> sekarang beneran jalan',
+          inst4P: 'Update bukan placeholder lagi: <code class="inl">canta update tools</code> memperbarui tools eksternal yang terpasang lewat source yang sama dengan saat masing-masing tool di-install.',
+          inst5H: 'Diperbaiki di v1.23.1: install Go',
+          inst5P: 'v1.23.1 — rilis saat ini — memperbaiki bug install Go di mana manifest tool yang sudah berakhiran <code class="inl">@latest</code> ditambahi satu lagi (<code class="inl">…@latest@latest</code>) sehingga install gagal. Tools berbasis Go seperti Nuclei, httpx, Subfinder, Katana, Amass, dan ffuf sekarang ter-install bersih dengan tepat satu <code class="inl">@latest</code>.',
+          termInstallAria: 'Contoh perintah manager Install Tools Cantarella',
+          termInst1: '# alias: canta pkg', termInst2: '# lihat tools mana dari 126 yang sudah siap', termInst3: '# update tools terpasang lewat source-nya masing-masing',
           guiH: 'GUI Guide — dashboard web lokal',
           guiLead: 'GUI memakai engine yang sama dengan CLI. Jalankan <code class="inl">canta gui</code>, lalu buka <code class="inl">http://127.0.0.1:7331</code> di browser. Server hanya jalan saat kamu membukanya, hanya bind ke localhost, dan bisa dipasang sebagai PWA dari browser.',
           guiDash: 'Statistik live, grafik pemakaian 7 hari, modul paling sering dipakai, Quick Run, output run yang tidak hilang saat pindah halaman, dan riwayat yang bisa diklik.',
@@ -715,7 +776,7 @@ canta report --format html</pre></div>
           guiFoot: 'Sidebar GUI bisa diciutkan jadi rail ikon, dan di layar sempit jadi panel geser di balik tombol hamburger. <code class="inl">Ctrl+K</code> membuka pencarian global, pasangan dari palette <code class="inl">/</code> di CLI.',
           gsLead: 'Butuh <b>Node.js 22 atau lebih baru</b>. Cantarella ditulis dalam Node.js dan dibagikan sebagai package npm — konsol CLI dan GUI lokalnya jalan dari package yang sama. Empat langkah dan kamu sudah bisa menjalankan modul pertama.',
           step1K: 'LANGKAH 1', step1H: 'Install dari npm', step1P: 'Install global supaya perintah <code class="inl">canta</code> tersedia di mana saja.',
-          step2K: 'LANGKAH 2', step2H: 'Cek setup dengan doctor', step2P: 'Doctor memeriksa versi Node.js, workspace, dan 127 tools eksternal. Tools yang belum ada itu normal — tools dipasang sendiri lewat package manager sistemmu, tidak pernah oleh Cantarella.',
+          step2K: 'LANGKAH 2', step2H: 'Cek setup, lalu install tools', step2P: 'Doctor memeriksa versi Node.js, workspace, dan tools mana dari 126 tools eksternal yang sudah siap. Untuk yang belum ada, jalankan <code class="inl">canta install</code> (alias <code class="inl">canta pkg</code>) — sejak v1.23.0 manager Install Tools menampilkan source install dan warning tiap tool dulu, lalu menginstallkannya untukmu.',
           step3K: 'LANGKAH 3', step3H: 'Buka konsol, atau langsung run', step3P: 'Buka menu interaktif dengan <code class="inl">canta</code>, atau jalankan modul langsung dari terminal:',
           step4K: 'LANGKAH 4', step4H: 'Lihat hasil & buat laporan', step4P: 'Semua run masuk riwayat dan bisa diekspor jadi laporan.',
           gsFoot: 'Mau tampilan visual? Jalankan <code class="inl">canta gui</code> dan buka <code class="inl">http://127.0.0.1:7331</code>. Install dari source dan catatan Linux ada di <a href="https://github.com/21xthSerenade/cantarella-framework" target="_blank" rel="noopener">repo GitHub</a>.',
@@ -724,7 +785,7 @@ canta report --format html</pre></div>
           faq1Q: 'Cantarella itu layanan cloud?',
           faq1A: 'Bukan. Semuanya jalan lokal di mesinmu. Tidak ada akun, tidak ada server pusat, dan GUI-nya hanya bind ke <code class="inl">127.0.0.1</code> tanpa login — jadi jangan pernah mengekspos GUI ke publik.',
           faq2Q: 'Apakah Cantarella menginstall tools seperti Nmap atau Nuclei untukku?',
-          faq2A: 'Tidak. Wrapper menjalankan tools aslinya dan menormalkan outputnya; tools itu sendiri kamu install dan update sendiri lewat package manager sistemmu (misalnya <code class="inl">apt install nmap</code> di Debian/Ubuntu/Kali/Parrot). <code class="inl">canta doctor</code> memberi tahu tools mana yang sudah siap dan mana yang belum. Tools tersebut milik para pembuatnya masing-masing — lihat bagian Kredit di bawah.',
+          faq2A: 'Bisa — sejak v1.23.0. Jalankan <code class="inl">canta install</code> (alias <code class="inl">canta pkg</code>) atau pilih <b>Install tools</b> di menu utama. Manager-nya mencakup 126 tools dan selalu menampilkan source install dulu — <code class="inl">apt</code>, <code class="inl">brew</code>, <code class="inl">pkg</code>, <code class="inl">go</code>, <code class="inl">pipx</code>, <code class="inl">gem</code>, <code class="inl">npm</code>, <code class="inl">cargo</code>, GitHub releases, atau manual — plus warning apa pun (hardware beneran, GPU, lisensi, API key) sebelum kamu konfirmasi. Di Windows install-nya hanya di dalam WSL. Kamu tetap boleh menginstall tool sendiri lewat package manager sistemmu kalau lebih suka, dan <code class="inl">canta update tools</code> sekarang memperbarui tools terpasang lewat source-nya masing-masing. Tools tersebut milik para pembuatnya masing-masing — lihat bagian Kredit di bawah.',
           faq3Q: 'Butuh Node.js versi berapa?',
           faq3A: 'Node.js 22 atau lebih baru. Setup pertama (cek Node 22 dan pembuatan workspace) terjadi di dalam CLI saat pertama kali dijalankan.',
           faq4Q: 'Bedanya modul wrapper dan modul native?',
@@ -735,9 +796,11 @@ canta report --format html</pre></div>
           faq6A: 'Bisa. Modul adalah folder berisi <code class="inl">module.json</code> dan file entry yang menjawab request JSON dengan event JSON Lines. Kamu bisa menulisnya dalam Node.js, Python, Go, atau TypeScript, memasangnya dari folder atau npm, dan memverifikasinya dengan checksum SHA-256.',
           faq7Q: 'Website ini dibuat pakai apa?',
           faq7A: 'Halaman statis HTML, CSS, dan JavaScript dalam satu file — tanpa framework dan tanpa build step, supaya ringan dibuka di mana saja, termasuk dari HP.',
+          faq8Q: 'Apa yang berubah di v1.23.0 dan v1.23.1?',
+          faq8A: 'v1.23.0 menambahkan manager Install Tools: <code class="inl">canta install</code> (alias <code class="inl">canta pkg</code>), item <b>Install tools</b> di menu utama, source install eksplisit untuk 126 tools, install khusus WSL di Windows, dan <code class="inl">canta update tools</code> yang beneran jalan. v1.23.1, rilis saat ini, memperbaiki bug install Go yang menghasilkan <code class="inl">@latest</code> ganda dan membuat tools berbasis Go gagal ter-install. Jumlah modul tidak berubah: 186 modul, 22 kategori, 127 wrapper, 59 native.',
           creditsH: 'Kredit & Atribusi',
           creditsLead: 'Cantarella berdiri di atas karya komunitas keamanan. 127 modul wrapper tidak menciptakan ulang tools-nya — masing-masing menjalankan tool yang sudah ada dan dikembangkan secara independen, lalu menormalkan outputnya. Seluruh kredit untuk tools tersebut milik para pembuat dan proyeknya.',
-          creditsNote1: '<b>Tidak ada yang di sini diklaim sebagai karya asli.</b> Setiap tool eksternal di bawah ini adalah milik para pembuat dan organisasinya masing-masing, diatur oleh lisensinya sendiri, dan harus kamu install sendiri dari sumber resminya. Cantarella hanya menyediakan wrapper, kontrak modul yang seragam, dan pelaporan di sekitarnya.',
+          creditsNote1: '<b>Tidak ada yang di sini diklaim sebagai karya asli.</b> Setiap tool eksternal di bawah ini adalah milik para pembuat dan organisasinya masing-masing dan diatur oleh lisensinya sendiri. Mau kamu install sendiri atau lewat <code class="inl">canta install</code>, tool-nya selalu datang dari sumber resmi tool itu — installer cuma mengubah siapa yang menjalankan perintahnya, bukan siapa pemilik tool-nya. Cantarella hanya menyediakan wrapper, kontrak modul yang seragam, dan pelaporan di sekitarnya.',
           creditsNote2: '59 modul native — engine inti, konsol, GUI, importer dan exporter laporan, serta modul utilitas — adalah kode asli Cantarella, dirilis dengan lisensi Apache-2.0. Jika kamu pembuat salah satu tool di daftar ini dan ingin redaksi kreditnya diubah, silakan buka issue di GitHub.',
           credG1: 'Network, recon & OSINT', credG2: 'Keamanan web & API', credG3: 'Password & kredensial',
           credG4: 'Wireless & radio', credG5: 'Keamanan mobile', credG6: 'Jaringan internal & directory services',
