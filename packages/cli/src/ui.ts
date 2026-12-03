@@ -26,9 +26,14 @@ export const DIM = "\x1b[2m";
 export const BLACK = "\x1b[30m";
 export const RESET = "\x1b[0m";
 
-export const KEY_HINTS = "↑ ↓ Navigate | Enter Select | / Search | Esc Back | q Quit";
-export const KEY_HINTS_GRID = "← → ↑ ↓ Navigate | Enter Select | / Search | Esc Back | q Quit";
+export const KEY_HINTS = "↑ ↓ Navigate | Enter Select | / Jump | Esc Back | q Quit";
+export const KEY_HINTS_GRID = "← → ↑ ↓ Navigate | Enter Select | / Jump | Esc Back | q Quit";
 export const PROMPT = "canta > ";
+
+// Full terminal clear: clear the visible screen, clear the scrollback
+// buffer, and move the cursor home. Without the scrollback clear,
+// old screens stay reachable by scrolling up in the terminal.
+export const CLEAR_SCREEN_FULL = "\x1b[2J\x1b[3J\x1b[H";
 
 export function updateStatusText(status: UpdateStatusValue): string {
   if (status === "need-updates") return "Need Updates";
@@ -102,7 +107,7 @@ export function renderMainHeader(options: {
 }
 
 // The main menu lists every category in the framework, in the order
-// they are defined in the core, then Help, Update, Settings, Exit.
+// they are defined in the core, then Help, Update, Settings, GUI, Exit.
 // The menu is scrollable, so all 22 categories fit any terminal height.
 export function buildMainMenuItems(
   categories: { id: string; name: string; risk?: "high" }[],
@@ -116,6 +121,7 @@ export function buildMainMenuItems(
     { label: "Help" },
     { label: "Update" },
     { label: "Settings" },
+    { label: "GUI" },
     { label: "Exit" },
   ];
 }
@@ -142,7 +148,8 @@ export function helpScreen(version: string): string {
     "  Up / Down arrows (or j / k)   Move the selection",
     "  Enter                          Open the selected item",
     "  Number keys                    Jump to an item",
-    "  /                              Search the menu",
+    "  /                              Jump to a category, module, or command",
+    "  Type at the prompt             Run a command (help, doctor, run ...)",
     "  Esc                            Go back (exits from the main menu)",
     "  q or Ctrl+C                    Quit",
     "",

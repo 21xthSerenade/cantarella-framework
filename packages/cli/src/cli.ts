@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { spawn } from "node:child_process";
 import { access } from "node:fs/promises";
 import path from "node:path";
 import readline from "node:readline";
@@ -22,8 +21,18 @@ import {
   writeReport,
   type LoadedModule,
 } from "../../core/dist/index.js";
-import { MENU_BACK, MENU_QUIT, chooseFromMenu } from "./menu.js";
+import { checkToolCommands, countExternalTools } from "./doctor.js";
+import { checkNodeVersion, ensureFirstRun } from "./firstrun.js";
 import {
+  buildPaletteEntries,
+  chooseFromMenu,
+  parsePromptCommand,
+  requestMenuRedraw,
+  type MenuResult,
+  type PaletteEntry,
+} from "./menu.js";
+import {
+  CLEAR_SCREEN_FULL,
   buildMainMenuItems,
   buildSubmenuItems,
   goodbyeScreen,
@@ -34,10 +43,12 @@ import {
 import {
   cachePath,
   clearUiCache,
+  doctorCheckDue,
   kickOffBackgroundUpdateCheck,
   mapUpdateStatus,
   readUiCache,
   refreshUiCache,
+  type UiCache,
 } from "./uicache.js";
 
 process.stdout.on("error", (error: NodeJS.ErrnoException) => {
@@ -45,8 +56,13 @@ process.stdout.on("error", (error: NodeJS.ErrnoException) => {
   throw error;
 });
 
-const VERSION = "1.21.1";
+const VERSION = "1.21.2";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+
+// Latest UI cache seen by this process. The background doctor refreshes
+// it when its result lands, so the main menu header updates on the next
+// redraw without waiting for the next menu iteration.
+let currentUiCache: UiCache | null = null;
 
 async function waitForEnter(prompt: string): Promise<void> {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
@@ -73,10 +89,10 @@ async function askQuestion(prompt: string): Promise<string> {
 async function showGoodbye(): Promise<void> {
   const columns = process.stdout.columns ?? 80;
   const rows = process.stdout.rows ?? 24;
-  process.stdout.write("\x1b[2J\x1b[H");
+  process.stdout.write(CLEAR_SCREEN_FULL);
   process.stdout.write(`${goodbyeScreen(columns, rows, true)}\n`);
   await new Promise((resolve) => setTimeout(resolve, 1200));
-  process.stdout.write("\x1b[2J\x1b[H");
+  process.stdout.write(CLEAR_SCREEN_FULL);
 }
 
 async function runModuleInteractive(
@@ -128,6 +144,116 @@ Usage:
 `);
 }
 
+async function updateCore(): Promise<void> {
+  console.log("Checking for core updates...");
+  const status = await checkForUpdate(VERSION);
+  console.log(status.message);
+  if (!status.update_available || !status.latest) return;
+  console.log(`Installing ${status.latest}...`);
+  await installLatest();
+}
+
+async function startGui(): Promise<void> {
+  const { startGui: start } = await import("../../gui/dist/index.js");
+  const url = await start(ROOT, 7331);
+  console.log(`Cantarella GUI: ${url}`);
+  console.log("Press Ctrl+C to stop.");
+  await new Promise(() => {});
+}
+
+async function showSettings(root: string, cache: UiCache | null): Promise<void> {
+  console.log(`Workspace: ${workspaceDir(root)}`);
+  console.log(`Cache: ${cachePath(root)}`);
+  console.log(`Update status: ${updateStatusText(cache?.update.status ?? "unknown")}`);
+  console.log(
+    `External tools: ${cache?.tools ? `${cache.tools.ready}/${cache.tools.total} ready` : "not checked yet"}`,
+  );
+  console.log(`Node: ${process.version}`);
+}
+
+async function runModuleById(root: string, moduleId: string, target: string): Promise<void> {
+  const modules = await discoverModules(root);
+  const module = findModule(modules, moduleId);
+  if (!module) {
+    console.log(`Module not found: ${moduleId}`);
+    return;
+  }
+  console.log(`Running ${moduleId} on ${target || "localhost"}...`);
+  const outcome = await runModule(root, module, target || "localhost");
+  console.log(outcome.summary);
+}
+
+// One shared command runner for the prompt, the palette, and the menu
+// items. Returns true when the menu should quit.
+async function runMenuCommand(
+  command: string,
+  root: string,
+  modules: LoadedModule[],
+  cache: UiCache | null,
+): Promise<boolean> {
+  const parsed = parsePromptCommand(command);
+  if (!parsed) return false;
+  switch (parsed.name) {
+    case "help":
+      console.log(helpScreen(VERSION));
+      return false;
+    case "doctor":
+      await doctor(modules);
+      return false;
+    case "modules":
+      if (parsed.args[0] === "list") {
+        printModules(modules);
+      } else {
+        console.log("Usage: modules list");
+      }
+      return false;
+    case "run": {
+      if (!parsed.args[0]) {
+        console.log("Usage: run <module> <target>");
+        return false;
+      }
+      await runModuleById(root, parsed.args[0], parsed.args[1] ?? "localhost");
+      return false;
+    }
+    case "update":
+      await updateCore();
+      return false;
+    case "gui":
+      await startGui();
+      return false;
+    case "settings":
+      await showSettings(root, cache);
+      return false;
+    case "exit":
+    case "quit":
+      return true;
+    default:
+      console.log(`Unknown command: ${parsed.name}. Type "help" for a list of commands.`);
+      return false;
+  }
+}
+
+async function handlePaletteSelection(
+  entry: PaletteEntry,
+  root: string,
+  modules: LoadedModule[],
+  cache: UiCache | null,
+): Promise<{ quit: boolean; jumpTo?: string }> {
+  if (entry.kind === "command") {
+    const quit = await runMenuCommand(entry.id ?? entry.label, root, modules, cache);
+    return { quit };
+  }
+  if (entry.kind === "module") {
+    await runModuleById(root, entry.id ?? "", "localhost");
+    await waitForEnter("Press Enter to return to the menu.");
+    return { quit: false };
+  }
+  if (entry.kind === "category") {
+    return { quit: false, jumpTo: entry.id };
+  }
+  return { quit: false };
+}
+
 function printModules(modules: LoadedModule[]): void {
   if (modules.length === 0) {
     console.log("No modules found.");
@@ -143,16 +269,27 @@ function printModules(modules: LoadedModule[]): void {
 async function categoryMenu(
   modules: LoadedModule[],
   category: { id: string; name: string },
-): Promise<boolean> {
-  // Returns true when the user asked to quit the whole app.
+  paletteEntries: PaletteEntry[],
+): Promise<{ quit: boolean; jumpTo?: string }> {
   const inCategory = modules.filter((module) => module.manifest.category === category.id);
   for (;;) {
     const items = buildSubmenuItems(inCategory);
     const header = `Category: ${category.name}\n${inCategory.length} modules`;
-    const choice = await chooseFromMenu(items, header);
-    if (choice === MENU_QUIT) return true;
-    if (choice === MENU_BACK || choice === items.length - 1) return false;
-    const loaded = inCategory[choice];
+    const result = await chooseFromMenu(items, header, {
+      palette: paletteEntries,
+      onCommand: async (command) => runMenuCommand(command, ROOT, modules, currentUiCache),
+    });
+    if (result.kind === "quit") return { quit: true };
+    if (result.kind === "back") return { quit: false };
+    if (result.kind === "palette") {
+      const nav = await handlePaletteSelection(result.entry, ROOT, modules, currentUiCache);
+      if (nav.quit) return { quit: true };
+      if (nav.jumpTo) return { quit: false, jumpTo: nav.jumpTo };
+      continue;
+    }
+    if (result.index === items.length - 1) return { quit: false };
+    const loaded = inCategory[result.index];
+    if (!loaded) continue;
     console.log(`${loaded.manifest.id} ${loaded.manifest.version}`);
     console.log(loaded.manifest.description);
     if (loaded.manifest.risk === "high" || loaded.manifest.risk === "critical") {
@@ -168,32 +305,67 @@ async function categoryMenu(
 async function interactive(modules: LoadedModule[]): Promise<void> {
   const isTTY = Boolean(process.stdin.isTTY && process.stdout.isTTY);
   kickOffBackgroundUpdateCheck(ROOT, VERSION, modules);
+  kickOffBackgroundDoctorCheck(ROOT, modules);
+  const paletteEntries = buildPaletteEntries(CATEGORIES, modules);
+  let openCategory: { id: string; name: string } | null = null;
   for (;;) {
-    const cache = await refreshUiCache(ROOT, VERSION, modules);
-    const headerFor = () =>
-      renderMainHeader({
-        version: VERSION,
-        modules: cache.modules,
-        tools: cache.tools,
-        update: cache.update.status,
-        columns: process.stdout.columns ?? 80,
-        color: isTTY,
-      });
-    const items = buildMainMenuItems(CATEGORIES);
-    const choice = await chooseFromMenu(items, headerFor);
-    if (choice === MENU_QUIT || choice === MENU_BACK || choice === items.length - 1) {
-      if (isTTY) await showGoodbye();
-      return;
-    }
-    if (choice < CATEGORIES.length) {
-      const quit = await categoryMenu(modules, CATEGORIES[choice]);
-      if (quit) {
+    if (openCategory) {
+      const category = openCategory;
+      openCategory = null;
+      const nav = await categoryMenu(modules, category, paletteEntries);
+      if (nav.quit) {
         if (isTTY) await showGoodbye();
         return;
       }
+      if (nav.jumpTo) {
+        openCategory = CATEGORIES.find((entry) => entry.id === nav.jumpTo) ?? null;
+      }
       continue;
     }
-    const label = items[choice].label;
+    const cache = await refreshUiCache(ROOT, VERSION, modules);
+    // The header is re-evaluated on every redraw, so it picks up the
+    // background doctor result (currentUiCache) as soon as it lands.
+    const headerFor = () => {
+      const live = currentUiCache ?? cache;
+      return renderMainHeader({
+        version: VERSION,
+        modules: live.modules,
+        tools: live.tools,
+        update: live.update.status,
+        columns: process.stdout.columns ?? 80,
+        color: isTTY,
+      });
+    };
+    const items = buildMainMenuItems(CATEGORIES);
+    const result = await chooseFromMenu(items, headerFor, {
+      palette: paletteEntries,
+      onCommand: async (command) => runMenuCommand(command, ROOT, modules, currentUiCache),
+    });
+    if (result.kind === "quit" || result.kind === "back") {
+      if (isTTY) await showGoodbye();
+      return;
+    }
+    if (result.kind === "palette") {
+      const nav = await handlePaletteSelection(result.entry, ROOT, modules, currentUiCache);
+      if (nav.quit) {
+        if (isTTY) await showGoodbye();
+        return;
+      }
+      if (nav.jumpTo) {
+        openCategory = CATEGORIES.find((entry) => entry.id === nav.jumpTo) ?? null;
+      }
+      continue;
+    }
+    const index = result.index;
+    if (index === items.length - 1) {
+      if (isTTY) await showGoodbye();
+      return;
+    }
+    if (index < CATEGORIES.length) {
+      openCategory = CATEGORIES[index];
+      continue;
+    }
+    const label = items[index].label;
     if (label === "Help") {
       console.log(helpScreen(VERSION));
       await waitForEnter("Press Enter to return to the main menu.");
@@ -206,6 +378,10 @@ async function interactive(modules: LoadedModule[]): Promise<void> {
         update: { status: mapUpdateStatus(status), checked_at: new Date().toISOString() },
       });
       await waitForEnter("Press Enter to return to the main menu.");
+      continue;
+    }
+    if (label === "GUI") {
+      await startGui();
       continue;
     }
     if (label === "Settings") {
@@ -228,17 +404,17 @@ async function interactive(modules: LoadedModule[]): Promise<void> {
   }
 }
 
-function commandExists(command: string): Promise<boolean> {
-  return new Promise((resolve) => {
-    const child = spawn(command, ["--version"], { stdio: "ignore" });
-    child.on("error", () => resolve(false));
-    child.on("close", () => resolve(true));
-  });
-}
-
 async function doctor(modules: LoadedModule[]): Promise<void> {
   console.log(`Node.js: ${process.version}`);
   console.log(`Modules found: ${modules.length}`);
+  const allTools: { name: string; command: string }[] = [];
+  for (const { manifest } of modules) {
+    for (const tool of manifest.external_tools ?? []) {
+      allTools.push({ name: tool.name, command: tool.command });
+    }
+  }
+  const checked = await checkToolCommands(allTools);
+  const readyByCommand = new Map(checked.map((tool) => [tool.command, tool.ready]));
   let toolsReady = 0;
   let toolsTotal = 0;
   for (const { manifest, directory } of modules) {
@@ -253,7 +429,7 @@ async function doctor(modules: LoadedModule[]): Promise<void> {
     console.log(`- ${manifest.id} ${manifest.version} (${manifest.kind}, entry ${entryStatus})`);
     for (const tool of manifest.external_tools ?? []) {
       toolsTotal += 1;
-      const ready = await commandExists(tool.command);
+      const ready = readyByCommand.get(tool.command) ?? false;
       if (ready) toolsReady += 1;
       console.log(
         `  external tool: ${tool.name} (${tool.command}) ${ready ? "ready" : "not found"}`,
@@ -263,11 +439,46 @@ async function doctor(modules: LoadedModule[]): Promise<void> {
   }
   await refreshUiCache(ROOT, VERSION, modules, {
     tools: { ready: toolsReady, total: toolsTotal },
+    tools_checked_at: new Date().toISOString(),
   });
+  currentUiCache = await readUiCache(ROOT);
   console.log(`[i] UI cache refreshed: ${toolsReady}/${toolsTotal} external tools ready.`);
 }
 
+// Fire and forget. When the console opens, tool detection runs in the
+// background so the External tools line fills in without ever blocking
+// the menu. A cached result that is still fresh is used as is. A failed
+// run only leaves the line as not checked yet.
+export function kickOffBackgroundDoctorCheck(
+  root: string,
+  modules: LoadedModule[],
+): void {
+  void (async () => {
+    try {
+      const cache = await readUiCache(root);
+      if (!doctorCheckDue(cache)) return;
+      const counts = await countExternalTools(modules);
+      await refreshUiCache(root, VERSION, modules, {
+        tools: counts,
+        tools_checked_at: new Date().toISOString(),
+      });
+      currentUiCache = await readUiCache(root);
+      requestMenuRedraw();
+    } catch {
+      // A failed background check must never surface anywhere.
+    }
+  })();
+}
+
 async function main(argv: string[]): Promise<number> {
+  // First-run setup lives here now, not in a postinstall script, so a
+  // global install never triggers an install-scripts warning.
+  const nodeError = checkNodeVersion();
+  if (nodeError !== null) {
+    console.error(nodeError);
+    return 1;
+  }
+  await ensureFirstRun(ROOT);
   const modules = await discoverModules(ROOT);
   const [command, subcommand, ...rest] = argv;
 

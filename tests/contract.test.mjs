@@ -17,6 +17,7 @@ import {
   selectGoodbyeBanner,
 } from "../packages/cli/dist/banner.js";
 import {
+  CLEAR_SCREEN_FULL,
   buildMainMenuItems,
   buildSubmenuItems,
   goodbyeScreen,
@@ -24,19 +25,30 @@ import {
   renderMainHeader,
 } from "../packages/cli/dist/ui.js";
 import {
+  PALETTE_COMMANDS,
+  buildPaletteEntries,
   computeMenuLayout,
   computeMenuWindow,
+  debounce,
+  filterPaletteEntries,
   gridMove,
+  isKnownPromptCommand,
   menuColumnWidth,
+  paletteRows,
+  parsePromptCommand,
 } from "../packages/cli/dist/menu.js";
 import {
+  DOCTOR_CHECK_INTERVAL_MS,
   cachePath,
   clearUiCache,
+  doctorCheckDue,
   fingerprintModules,
   kickOffBackgroundUpdateCheck,
   readUiCache,
   refreshUiCache,
 } from "../packages/cli/dist/uicache.js";
+import { checkNodeVersion, ensureFirstRun } from "../packages/cli/dist/firstrun.js";
+import { checkToolCommands, countExternalTools } from "../packages/cli/dist/doctor.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -4294,7 +4306,7 @@ test("banner staggers Framework so its F sits under the T of Cantarella", () => 
   assert.equal(lines[1].indexOf("|", 8), lines[6].indexOf("|"));
   assert.equal(lines[0].indexOf("_", 8), lines[5].indexOf("_____"));
   const compact = COMPACT_BANNER.split("\n");
-  assert.equal(compact[1].indexOf("|", 8), compact[4].indexOf("|"));
+  assert.equal(compact[1].indexOf("|", 8), compact[5].indexOf("|"));
 });
 
 test("centerLines pads the whole block uniformly", () => {
@@ -4304,7 +4316,7 @@ test("centerLines pads the whole block uniformly", () => {
 
 test("main header renders banner, dividers and info in order", () => {
   const header = renderMainHeader({
-    version: "1.21.1",
+    version: "1.21.2",
     modules: { total: 186, wrappers: 127, native: 59 },
     tools: { ready: 127, total: 127 },
     update: "up-to-date",
@@ -4312,8 +4324,8 @@ test("main header renders banner, dividers and info in order", () => {
     color: true,
   });
   const plain = header.replace(/\x1b\[[0-9;]*m/g, "");
-  assert.ok(plain.indexOf("____") < plain.indexOf("Version: 1.21.1"));
-  assert.ok(plain.indexOf("Version: 1.21.1") < plain.indexOf("Author: 21xthSerenade"));
+  assert.ok(plain.indexOf("____") < plain.indexOf("Version: 1.21.2"));
+  assert.ok(plain.indexOf("Version: 1.21.2") < plain.indexOf("Author: 21xthSerenade"));
   assert.ok(plain.indexOf("Author: 21xthSerenade") < plain.indexOf("Modules: 186 (127 wrappers, 59 native)"));
   assert.ok(plain.indexOf("Modules:") < plain.indexOf("External tools: 127/127 ready"));
   assert.ok(plain.indexOf("External tools:") < plain.indexOf("Update: Up to date"));
@@ -4322,7 +4334,7 @@ test("main header renders banner, dividers and info in order", () => {
   assert.ok(header.includes("\x1b[38;2;57;197;187m"));
   assert.ok(!header.includes("\x1b[32m"));
   const plainHeader = renderMainHeader({
-    version: "1.21.1",
+    version: "1.21.2",
     modules: { total: 186, wrappers: 127, native: 59 },
     tools: null,
     update: "need-updates",
@@ -4333,7 +4345,7 @@ test("main header renders banner, dividers and info in order", () => {
   assert.ok(plainHeader.includes("External tools: not checked yet (run canta doctor)"));
   assert.ok(plainHeader.includes("Update: Need Updates"));
   const unknownHeader = renderMainHeader({
-    version: "1.21.1",
+    version: "1.21.2",
     modules: { total: 186, wrappers: 127, native: 59 },
     tools: null,
     update: "unknown",
@@ -4343,13 +4355,13 @@ test("main header renders banner, dividers and info in order", () => {
   assert.ok(unknownHeader.includes("Update: Unknown"));
 });
 
-test("main menu lists all 22 categories, then Help, Update, Settings, Exit", () => {
+test("main menu lists all 22 categories, then Help, Update, Settings, GUI, Exit", () => {
   assert.equal(CATEGORIES.length, 22);
   const items = buildMainMenuItems(CATEGORIES);
-  assert.equal(items.length, 26);
+  assert.equal(items.length, 27);
   assert.deepEqual(
     items.map((item) => item.label),
-    [...CATEGORIES.map((category) => category.name), "Help", "Update", "Settings", "Exit"],
+    [...CATEGORIES.map((category) => category.name), "Help", "Update", "Settings", "GUI", "Exit"],
   );
 });
 
@@ -4359,7 +4371,7 @@ test("menu layout picks two columns only when wide and tall enough", () => {
   const wide = computeMenuLayout({ columns: 140, rows: 45, headerLines, items });
   assert.equal(wide.mode, "two-column");
   assert.equal(wide.columns, 2);
-  assert.equal(wide.menuRows, 13);
+  assert.equal(wide.menuRows, 14);
   const narrow = computeMenuLayout({ columns: 120, rows: 45, headerLines, items });
   assert.equal(narrow.mode, "scroll");
   const short = computeMenuLayout({ columns: 140, rows: 30, headerLines, items });
@@ -4378,16 +4390,16 @@ test("menu layout picks two columns only when wide and tall enough", () => {
 });
 
 test("grid navigation moves within columns and across them", () => {
-  assert.equal(gridMove(0, "down", 26), 1);
-  assert.equal(gridMove(12, "down", 26), 0);
-  assert.equal(gridMove(0, "up", 26), 12);
-  assert.equal(gridMove(13, "up", 26), 25);
-  assert.equal(gridMove(0, "right", 26), 13);
-  assert.equal(gridMove(13, "left", 26), 0);
-  assert.equal(gridMove(25, "right", 26), 12);
-  assert.equal(gridMove(7, "right", 26), 20);
-  assert.equal(gridMove(20, "left", 26), 7);
-  assert.equal(gridMove(0, "left", 26), 13);
+  assert.equal(gridMove(0, "down", 27), 1);
+  assert.equal(gridMove(12, "down", 27), 13);
+  assert.equal(gridMove(0, "up", 27), 13);
+  assert.equal(gridMove(13, "up", 27), 12);
+  assert.equal(gridMove(0, "right", 27), 14);
+  assert.equal(gridMove(13, "left", 27), 26);
+  assert.equal(gridMove(25, "right", 27), 11);
+  assert.equal(gridMove(7, "right", 27), 21);
+  assert.equal(gridMove(20, "left", 27), 6);
+  assert.equal(gridMove(0, "left", 27), 14);
   assert.equal(gridMove(12, "right", 25), 24);
   assert.equal(gridMove(24, "down", 25), 13);
 });
@@ -4399,19 +4411,19 @@ test("menu window shows a slice with more above and below indicators", () => {
     hasAbove: false,
     hasBelow: false,
   });
-  assert.deepEqual(computeMenuWindow(26, 0, 10), {
+  assert.deepEqual(computeMenuWindow(27, 0, 10), {
     start: 0,
     end: 9,
     hasAbove: false,
     hasBelow: true,
   });
-  assert.deepEqual(computeMenuWindow(26, 25, 10), {
-    start: 17,
-    end: 26,
+  assert.deepEqual(computeMenuWindow(27, 26, 10), {
+    start: 18,
+    end: 27,
     hasAbove: true,
     hasBelow: false,
   });
-  const middle = computeMenuWindow(26, 13, 10);
+  const middle = computeMenuWindow(27, 13, 10);
   assert.equal(middle.hasAbove, true);
   assert.equal(middle.hasBelow, true);
   assert.ok(middle.start <= 13 && 13 < middle.end);
@@ -4428,7 +4440,7 @@ test("submenu items end with Back and never Exit", () => {
 });
 
 test("help screen shows keybindings without double hyphens", () => {
-  const help = helpScreen("1.21.1");
+  const help = helpScreen("1.21.2");
   assert.ok(help.includes("Up / Down arrows"));
   assert.ok(help.includes("Esc"));
   assert.ok(help.includes("canta modules list"));
@@ -4447,17 +4459,17 @@ test("ui cache fingerprints the module set and refreshes on change", async () =>
     const modsB = [...modsA, { manifest: { id: "web/wpscan", kind: "wrapper" } }];
     assert.notEqual(fingerprintModules(modsA), fingerprintModules(modsB));
     assert.equal(await readUiCache(root), null);
-    const first = await refreshUiCache(root, "1.21.1", modsA);
+    const first = await refreshUiCache(root, "1.21.2", modsA);
     assert.equal(first.modules.total, 2);
     assert.equal(first.modules.wrappers, 1);
     assert.equal(first.modules.native, 1);
     assert.equal(first.tools, null);
     assert.equal(first.update.status, "unknown");
     const rawBefore = await readFile(cachePath(root), "utf8");
-    const second = await refreshUiCache(root, "1.21.1", modsA);
+    const second = await refreshUiCache(root, "1.21.2", modsA);
     assert.equal(await readFile(cachePath(root), "utf8"), rawBefore);
     assert.equal(second.fingerprint, first.fingerprint);
-    const third = await refreshUiCache(root, "1.21.1", modsB);
+    const third = await refreshUiCache(root, "1.21.2", modsB);
     assert.equal(third.modules.total, 3);
     assert.notEqual(third.fingerprint, first.fingerprint);
     assert.equal(await clearUiCache(root), true);
@@ -4482,8 +4494,8 @@ test("background update check refreshes the cached status without blocking", asy
   process.env.CANTA_REGISTRY_URL = `http://127.0.0.1:${port}/cantarella-framework/latest`;
   try {
     const mods = [{ manifest: { id: "lab/hello", kind: "native" } }];
-    await refreshUiCache(root, "1.21.1", mods);
-    kickOffBackgroundUpdateCheck(root, "1.21.1", mods);
+    await refreshUiCache(root, "1.21.2", mods);
+    kickOffBackgroundUpdateCheck(root, "1.21.2", mods);
     let status = "unknown";
     for (let i = 0; i < 30; i += 1) {
       await new Promise((resolve) => setTimeout(resolve, 100));
@@ -4510,8 +4522,8 @@ test("background update check shows Unknown when the registry is unreachable", a
   process.env.CANTA_REGISTRY_URL = "http://127.0.0.1:1/cantarella-framework/latest";
   try {
     const mods = [{ manifest: { id: "lab/hello", kind: "native" } }];
-    await refreshUiCache(root, "1.21.1", mods);
-    kickOffBackgroundUpdateCheck(root, "1.21.1", mods);
+    await refreshUiCache(root, "1.21.2", mods);
+    kickOffBackgroundUpdateCheck(root, "1.21.2", mods);
     await new Promise((resolve) => setTimeout(resolve, 1500));
     const cache = await readUiCache(root);
     assert.ok(cache);
@@ -4538,28 +4550,42 @@ test("goodbye screen centers the GoodBye art", () => {
   assert.ok(!colored.includes("\x1b[32m"));
 });
 
-test("postinstall creates the workspace and prints next steps", async () => {
+test("first run creates the runtime workspace without an install script", async () => {
+  const home = await mkdtemp(path.join(os.tmpdir(), "cantarella-firstrun-"));
+  const oldHome = process.env.CANTA_HOME;
+  process.env.CANTA_HOME = home;
+  try {
+    assert.equal(checkNodeVersion(), null);
+    await ensureFirstRun(root);
+    await stat(path.join(home, "cache"));
+    await stat(path.join(home, "runs"));
+    await ensureFirstRun(root);
+    await stat(path.join(home, "cache"));
+  } finally {
+    if (oldHome === undefined) delete process.env.CANTA_HOME;
+    else process.env.CANTA_HOME = oldHome;
+  }
   const { execFile } = await import("node:child_process");
-  const home = await mkdtemp(path.join(os.tmpdir(), "cantarella-home-"));
-  const run = (args, env) =>
-    new Promise((resolve, reject) => {
-      execFile(args[0], args.slice(1), { cwd: root, env }, (error, stdout, stderr) => {
-        if (error) reject(Object.assign(error, { stdout, stderr }));
-        else resolve({ stdout, stderr });
-      });
-    });
-  const { stdout } = await run(["node", path.join(root, "scripts/postinstall.mjs")], {
-    ...process.env,
-    HOME: home,
+  const out = await new Promise((resolve, reject) => {
+    execFile(
+      "node",
+      [path.join(root, "packages/cli/dist/cli.js"), "--version"],
+      { env: { ...process.env, CANTA_HOME: home } },
+      (error, stdout) => {
+        if (error) reject(error);
+        else resolve(stdout);
+      },
+    );
   });
-  assert.ok(stdout.includes("canta"));
-  assert.ok(stdout.includes("canta doctor"));
-  assert.ok(!stdout.includes("--"));
-  await stat(path.join(home, ".cantarella", "cache"));
-  await stat(path.join(home, ".cantarella", "runs"));
+  assert.equal(out.trim(), "1.21.2");
+  await stat(path.join(home, "cache"));
+  await stat(path.join(home, "runs"));
+  const pkg = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
+  assert.equal(pkg.scripts.postinstall, undefined);
+  assert.ok(!pkg.files.includes("scripts/postinstall.mjs"));
 });
 
-test("cli reports version 1.21.1", async () => {
+test("cli reports version 1.21.2", async () => {
   const { execFile } = await import("node:child_process");
   const out = await new Promise((resolve, reject) => {
     execFile("node", [path.join(root, "packages/cli/dist/cli.js"), "--version"], (error, stdout) => {
@@ -4567,10 +4593,146 @@ test("cli reports version 1.21.1", async () => {
       else resolve(stdout);
     });
   });
-  assert.equal(out.trim(), "1.21.1");
+  assert.equal(out.trim(), "1.21.2");
 });
 
-test("discovery still finds at least 186 modules in 1.21.1", async () => {
+test("discovery still finds at least 186 modules in 1.21.2", async () => {
   const modules = await discoverModules(root);
   assert.ok(modules.length >= 186, `expected at least 186 modules, got ${modules.length}`);
+});
+
+test("compact banner uses solid strokes only and fits narrow terminals", () => {
+  const lines = COMPACT_BANNER.split("\n");
+  assert.equal(lines.length, 8);
+  assert.ok(Math.max(...lines.map((line) => line.length)) <= 49);
+  for (const line of lines) {
+    assert.match(line, /^[ /\\_|]*$/);
+  }
+  assert.equal(selectBanner(60), COMPACT_BANNER);
+  assert.equal(selectBanner(51), COMPACT_BANNER);
+  assert.equal(selectBanner(50), PLAIN_BANNER);
+});
+
+test("prompt parses commands with args and rejects unknown ones", () => {
+  assert.deepEqual(parsePromptCommand("help"), { name: "help", args: [] });
+  assert.deepEqual(parsePromptCommand("  run web/nikto example.com  "), {
+    name: "run",
+    args: ["web/nikto", "example.com"],
+  });
+  assert.deepEqual(parsePromptCommand("MODULES LIST"), { name: "modules", args: ["LIST"] });
+  assert.deepEqual(parsePromptCommand("update core"), { name: "update", args: ["core"] });
+  assert.equal(parsePromptCommand(""), null);
+  assert.equal(parsePromptCommand("   "), null);
+  assert.ok(isKnownPromptCommand("doctor"));
+  assert.ok(isKnownPromptCommand("QUIT"));
+  assert.ok(!isKnownPromptCommand("explode"));
+});
+
+test("command palette lists every category, module and command, and filters live", async () => {
+  const modules = await discoverModules(root);
+  assert.ok(modules.length >= 186);
+  const entries = buildPaletteEntries(CATEGORIES, modules);
+  assert.equal(entries.filter((entry) => entry.kind === "category").length, 22);
+  assert.ok(entries.filter((entry) => entry.kind === "module").length >= 186);
+  assert.deepEqual(
+    entries.filter((entry) => entry.kind === "command").map((entry) => entry.label),
+    PALETTE_COMMANDS.map((entry) => entry.label),
+  );
+  const nikto = entries.find((entry) => entry.id === "web/nikto");
+  assert.ok(nikto);
+  assert.equal(nikto.kind, "module");
+  assert.ok(nikto.detail);
+  assert.ok(nikto.hint);
+  const filtered = filterPaletteEntries(entries, "nikto");
+  assert.ok(filtered.length >= 1);
+  assert.ok(
+    filtered.every(
+      (entry) =>
+        entry.label.toLowerCase().includes("nikto") ||
+        (entry.detail ?? "").toLowerCase().includes("nikto"),
+    ),
+  );
+  assert.equal(filterPaletteEntries(entries, "zzz-no-such-thing").length, 0);
+  const rows = paletteRows(filterPaletteEntries(entries, ""), 0);
+  assert.equal(rows[0].kind, "header");
+  assert.equal(rows[0].text, "Categories");
+  assert.equal(rows.filter((row) => row.kind === "entry").length, 10);
+  assert.equal(rows[rows.length - 1].kind, "more");
+  assert.ok(rows[rows.length - 1].text.includes("more"));
+  assert.equal(rows.find((row) => row.kind === "entry")?.selected, true);
+});
+
+test("auto doctor counts tools from the manifests and caches the result", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "cantarella-fakebin-"));
+  await writeFakeBinary(dir, "canta-fake-tool-a", "#!/bin/sh\necho fake-a 1.0\n");
+  const oldPath = process.env.PATH ?? "";
+  process.env.PATH = `${dir}:${oldPath}`;
+  try {
+    const modules = [
+      { manifest: { id: "web/a", external_tools: [{ name: "A", command: "canta-fake-tool-a" }] } },
+      { manifest: { id: "web/b", external_tools: [{ name: "B", command: "canta-no-such-tool-xyz" }] } },
+      { manifest: { id: "lab/c", external_tools: [] } },
+    ];
+    const counts = await countExternalTools(modules);
+    assert.deepEqual(counts, { ready: 1, total: 2 });
+    const checked = await checkToolCommands([
+      { name: "A", command: "canta-fake-tool-a" },
+      { name: "B", command: "canta-no-such-tool-xyz" },
+    ]);
+    assert.deepEqual(checked, [
+      { name: "A", command: "canta-fake-tool-a", ready: true },
+      { name: "B", command: "canta-no-such-tool-xyz", ready: false },
+    ]);
+  } finally {
+    process.env.PATH = oldPath;
+  }
+});
+
+test("auto doctor runs only when the cached check is stale", async () => {
+  const oldHome = process.env.CANTA_HOME;
+  process.env.CANTA_HOME = await mkdtemp(path.join(os.tmpdir(), "cantarella-doctor-"));
+  try {
+    assert.equal(doctorCheckDue(null), true);
+    const mods = [{ manifest: { id: "lab/hello", kind: "native" } }];
+    const fresh = await refreshUiCache(root, "1.21.2", mods, {
+      tools: { ready: 3, total: 5 },
+      tools_checked_at: new Date().toISOString(),
+    });
+    assert.deepEqual(fresh.tools, { ready: 3, total: 5 });
+    assert.ok(fresh.tools_checked_at);
+    assert.equal(doctorCheckDue(fresh), false);
+    assert.equal(doctorCheckDue(fresh, Date.now() + DOCTOR_CHECK_INTERVAL_MS + 1000), true);
+    const header = renderMainHeader({
+      version: "1.21.2",
+      modules: { total: 186, wrappers: 127, native: 59 },
+      tools: fresh.tools,
+      update: "unknown",
+      columns: 60,
+      color: false,
+    });
+    assert.ok(header.includes("External tools: 3/5 ready"));
+  } finally {
+    if (oldHome === undefined) delete process.env.CANTA_HOME;
+    else process.env.CANTA_HOME = oldHome;
+  }
+});
+
+test("full clear wipes the screen and the scrollback buffer", () => {
+  assert.ok(CLEAR_SCREEN_FULL.includes("\x1b[2J"));
+  assert.ok(CLEAR_SCREEN_FULL.includes("\x1b[3J"));
+  assert.ok(CLEAR_SCREEN_FULL.includes("\x1b[H"));
+});
+
+test("debounce collapses a burst of resize events into one redraw", async () => {
+  let calls = 0;
+  const redraw = debounce(() => {
+    calls += 1;
+  }, 50);
+  redraw();
+  redraw();
+  redraw();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(calls, 0);
+  await new Promise((resolve) => setTimeout(resolve, 80));
+  assert.equal(calls, 1);
 });

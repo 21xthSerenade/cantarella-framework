@@ -14,6 +14,7 @@ export interface UiCache {
   fingerprint: string;
   modules: { total: number; wrappers: number; native: number };
   tools: { ready: number; total: number } | null;
+  tools_checked_at: string | null;
   update: { status: UpdateStatusValue; checked_at: string | null };
   updated_at: string;
 }
@@ -21,6 +22,10 @@ export interface UiCache {
 // The background update check only runs when the last check is older
 // than this, so the registry is not hit on every menu open.
 export const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+
+// The background doctor check uses the same interval: tool detection is
+// only repeated when the cached result is older than this.
+export const DOCTOR_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 export function cachePath(root: string): string {
   return path.join(workspaceDir(root), "ui-cache.json");
@@ -48,6 +53,9 @@ export async function readUiCache(root: string): Promise<UiCache | null> {
     if (typeof parsed !== "object" || parsed === null) return null;
     if (typeof parsed.fingerprint !== "string") return null;
     if (typeof parsed.modules?.total !== "number") return null;
+    if (typeof parsed.tools_checked_at !== "string" && parsed.tools_checked_at !== null) {
+      parsed.tools_checked_at = null;
+    }
     return parsed;
   } catch {
     return null;
@@ -74,6 +82,7 @@ export function buildUiCache(
     fingerprint: fingerprintModules(modules),
     modules: { total: modules.length, wrappers, native },
     tools: previous?.tools ?? null,
+    tools_checked_at: previous?.tools_checked_at ?? null,
     update: previous?.update ?? { status: "unknown", checked_at: null },
     updated_at: new Date().toISOString(),
   };
@@ -86,17 +95,19 @@ export async function refreshUiCache(
   root: string,
   version: string,
   modules: Pick<LoadedModule, "manifest">[],
-  patch?: Partial<Pick<UiCache, "tools" | "update">>,
+  patch?: Partial<Pick<UiCache, "tools" | "tools_checked_at" | "update">>,
 ): Promise<UiCache> {
   const previous = await readUiCache(root);
   const next = buildUiCache(version, modules, previous);
   if (patch?.tools !== undefined) next.tools = patch.tools;
+  if (patch?.tools_checked_at !== undefined) next.tools_checked_at = patch.tools_checked_at;
   if (patch?.update !== undefined) next.update = patch.update;
   const changed =
     previous === null ||
     previous.fingerprint !== next.fingerprint ||
     previous.version !== next.version ||
     JSON.stringify(previous.tools) !== JSON.stringify(next.tools) ||
+    (previous.tools_checked_at ?? null) !== (next.tools_checked_at ?? null) ||
     JSON.stringify(previous.update) !== JSON.stringify(next.update);
   if (!changed) return previous as UiCache;
   const current = await readUiCache(root);
@@ -124,6 +135,15 @@ export function updateCheckDue(cache: UiCache | null, now = Date.now()): boolean
   if (cache === null) return true;
   if (cache.update.checked_at === null) return true;
   return now - Date.parse(cache.update.checked_at) >= UPDATE_CHECK_INTERVAL_MS;
+}
+
+// The doctor result is fresh when it was checked inside the interval.
+// A missing timestamp means no doctor result has ever been cached.
+export function doctorCheckDue(cache: UiCache | null, now = Date.now()): boolean {
+  if (cache === null) return true;
+  if (cache.tools === null) return true;
+  if (cache.tools_checked_at === null || cache.tools_checked_at === undefined) return true;
+  return now - Date.parse(cache.tools_checked_at) >= DOCTOR_CHECK_INTERVAL_MS;
 }
 
 export function mapUpdateStatus(status: {

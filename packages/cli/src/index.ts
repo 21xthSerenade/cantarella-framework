@@ -13,22 +13,34 @@ export {
   selectGoodbyeBanner,
 } from "./banner.js";
 export {
-  MENU_BACK,
-  MENU_QUIT,
   chooseFromMenu,
   computeMenuLayout,
   computeMenuWindow,
+  debounce,
+  buildPaletteEntries,
+  filterPaletteEntries,
   gridMove,
+  isKnownPromptCommand,
   menuCellText,
   menuColumnWidth,
+  paletteRows,
+  parsePromptCommand,
+  requestMenuRedraw,
   visibleMenuRows,
+  PROMPT_COMMANDS,
+  PALETTE_COMMANDS,
   type MenuItem,
   type MenuLayout,
   type MenuMode,
   type MenuOptions,
+  type MenuResult,
   type MenuWindow,
+  type PaletteEntry,
+  type PaletteRow,
+  type ParsedPromptCommand,
 } from "./menu.js";
 export {
+  CLEAR_SCREEN_FULL,
   KEY_HINTS,
   KEY_HINTS_GRID,
   PROMPT,
@@ -43,10 +55,12 @@ export {
   updateStatusText,
 } from "./ui.js";
 export {
+  DOCTOR_CHECK_INTERVAL_MS,
   UPDATE_CHECK_INTERVAL_MS,
   buildUiCache,
   cachePath,
   clearUiCache,
+  doctorCheckDue,
   fingerprintModules,
   kickOffBackgroundUpdateCheck,
   mapUpdateStatus,
@@ -57,3 +71,14 @@ export {
   type UiCache,
   type UpdateStatusValue,
 } from "./uicache.js";
+export {
+  REQUIRED_NODE_MAJOR,
+  checkNodeVersion,
+  ensureFirstRun,
+} from "./firstrun.js";
+export {
+  checkToolCommands,
+  countExternalTools,
+  type ToolCheck,
+  type ToolCounts,
+} from "./doctor.js";

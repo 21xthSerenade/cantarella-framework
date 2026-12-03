@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.21.2
+
+- CLI fixes from Termux testing: the postinstall script is gone, first run setup now happens inside the CLI with a Node 22 check and workspace creation, so a global install shows no install scripts warning. The compact banner is redrawn in solid strokes for narrow terminals, resize redraws fully clear the screen and debounce rapid resizes, the canta prompt is now a real command line with help, doctor, modules list, run, update core, gui and exit, slash opens a command palette with all 22 categories, all 186 modules and the commands with live filtering, doctor tool detection runs in the background on startup and fills in the External tools line, the main menu gains a GUI item, and exiting or changing menus clears the terminal including the scrollback buffer. No new modules.
+
 ## 1.21.1
 
 - Main menu now lists all 22 categories with an adaptive layout: two columns with four arrow grid navigation on wide and tall terminals, and a single scrollable column with a more below indicator on narrow or short terminals. The layout follows terminal resizes live and keeps the selected item.
