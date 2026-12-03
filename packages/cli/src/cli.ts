@@ -5,6 +5,7 @@ import path from "node:path";
 import readline from "node:readline";
 import { fileURLToPath } from "node:url";
 import {
+  CATEGORIES,
   discoverModules,
   checkForUpdate,
   correlate,
@@ -23,7 +24,6 @@ import {
 } from "../../core/dist/index.js";
 import { MENU_BACK, MENU_QUIT, chooseFromMenu } from "./menu.js";
 import {
-  FEATURED_CATEGORIES,
   buildMainMenuItems,
   buildSubmenuItems,
   goodbyeScreen,
@@ -45,7 +45,7 @@ process.stdout.on("error", (error: NodeJS.ErrnoException) => {
   throw error;
 });
 
-const VERSION = "1.21.0";
+const VERSION = "1.21.1";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
 async function waitForEnter(prompt: string): Promise<void> {
@@ -142,13 +142,13 @@ function printModules(modules: LoadedModule[]): void {
 
 async function categoryMenu(
   modules: LoadedModule[],
-  category: { id: string; label: string },
+  category: { id: string; name: string },
 ): Promise<boolean> {
   // Returns true when the user asked to quit the whole app.
   const inCategory = modules.filter((module) => module.manifest.category === category.id);
   for (;;) {
     const items = buildSubmenuItems(inCategory);
-    const header = `Category: ${category.label}\n${inCategory.length} modules`;
+    const header = `Category: ${category.name}\n${inCategory.length} modules`;
     const choice = await chooseFromMenu(items, header);
     if (choice === MENU_QUIT) return true;
     if (choice === MENU_BACK || choice === items.length - 1) return false;
@@ -179,14 +179,14 @@ async function interactive(modules: LoadedModule[]): Promise<void> {
         columns: process.stdout.columns ?? 80,
         color: isTTY,
       });
-    const items = buildMainMenuItems();
+    const items = buildMainMenuItems(CATEGORIES);
     const choice = await chooseFromMenu(items, headerFor);
     if (choice === MENU_QUIT || choice === MENU_BACK || choice === items.length - 1) {
       if (isTTY) await showGoodbye();
       return;
     }
-    if (choice < FEATURED_CATEGORIES.length) {
-      const quit = await categoryMenu(modules, FEATURED_CATEGORIES[choice]);
+    if (choice < CATEGORIES.length) {
+      const quit = await categoryMenu(modules, CATEGORIES[choice]);
       if (quit) {
         if (isTTY) await showGoodbye();
         return;

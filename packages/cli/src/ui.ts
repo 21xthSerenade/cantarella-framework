@@ -26,7 +26,8 @@ export const DIM = "\x1b[2m";
 export const BLACK = "\x1b[30m";
 export const RESET = "\x1b[0m";
 
-export const KEY_HINTS = "Up Down Navigate | Enter Select | / Search | Esc Back | q Quit";
+export const KEY_HINTS = "↑ ↓ Navigate | Enter Select | / Search | Esc Back | q Quit";
+export const KEY_HINTS_GRID = "← → ↑ ↓ Navigate | Enter Select | / Search | Esc Back | q Quit";
 export const PROMPT = "canta > ";
 
 export function updateStatusText(status: UpdateStatusValue): string {
@@ -100,23 +101,18 @@ export function renderMainHeader(options: {
   ].join("\n");
 }
 
-// The eight featured categories from the main menu, in order, mapped to
-// the real category ids. The remaining branches stay reachable through
-// the modules list and run commands.
-export const FEATURED_CATEGORIES: { id: string; label: string }[] = [
-  { id: "recon", label: "Recon" },
-  { id: "web", label: "Web" },
-  { id: "network", label: "Network" },
-  { id: "osint", label: "OSINT" },
-  { id: "exploitation", label: "Exploitation" },
-  { id: "forensics", label: "Forensics" },
-  { id: "cloud", label: "Cloud" },
-  { id: "blue-team", label: "Blue Team" },
-];
-
-export function buildMainMenuItems(): MenuItem[] {
+// The main menu lists every category in the framework, in the order
+// they are defined in the core, then Help, Update, Settings, Exit.
+// The menu is scrollable, so all 22 categories fit any terminal height.
+export function buildMainMenuItems(
+  categories: { id: string; name: string; risk?: "high" }[],
+): MenuItem[] {
   return [
-    ...FEATURED_CATEGORIES.map((category) => ({ label: category.label, value: category.id })),
+    ...categories.map((category) => ({
+      label: category.name,
+      hint: category.risk === "high" ? "high risk" : undefined,
+      value: category.id,
+    })),
     { label: "Help" },
     { label: "Update" },
     { label: "Settings" },

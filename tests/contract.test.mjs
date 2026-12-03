@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { discoverModules, findModule, runModule } from "../packages/core/dist/index.js";
+import { CATEGORIES, discoverModules, findModule, runModule } from "../packages/core/dist/index.js";
 import { validateManifest } from "../packages/module-sdk/dist/index.js";
 import {
   BANNER,
@@ -23,6 +23,12 @@ import {
   helpScreen,
   renderMainHeader,
 } from "../packages/cli/dist/ui.js";
+import {
+  computeMenuLayout,
+  computeMenuWindow,
+  gridMove,
+  menuColumnWidth,
+} from "../packages/cli/dist/menu.js";
 import {
   cachePath,
   clearUiCache,
@@ -4298,25 +4304,25 @@ test("centerLines pads the whole block uniformly", () => {
 
 test("main header renders banner, dividers and info in order", () => {
   const header = renderMainHeader({
-    version: "1.21.0",
+    version: "1.21.1",
     modules: { total: 186, wrappers: 127, native: 59 },
-    tools: { ready: 42, total: 55 },
+    tools: { ready: 127, total: 127 },
     update: "up-to-date",
     columns: 100,
     color: true,
   });
   const plain = header.replace(/\x1b\[[0-9;]*m/g, "");
-  assert.ok(plain.indexOf("____") < plain.indexOf("Version: 1.21.0"));
-  assert.ok(plain.indexOf("Version: 1.21.0") < plain.indexOf("Author: 21xthSerenade"));
+  assert.ok(plain.indexOf("____") < plain.indexOf("Version: 1.21.1"));
+  assert.ok(plain.indexOf("Version: 1.21.1") < plain.indexOf("Author: 21xthSerenade"));
   assert.ok(plain.indexOf("Author: 21xthSerenade") < plain.indexOf("Modules: 186 (127 wrappers, 59 native)"));
-  assert.ok(plain.indexOf("Modules:") < plain.indexOf("External tools: 42/55 ready"));
+  assert.ok(plain.indexOf("Modules:") < plain.indexOf("External tools: 127/127 ready"));
   assert.ok(plain.indexOf("External tools:") < plain.indexOf("Update: Up to date"));
   const dividers = plain.split("\n").filter((line) => /^-+$/.test(line));
   assert.ok(dividers.length >= 2);
   assert.ok(header.includes("\x1b[38;2;57;197;187m"));
   assert.ok(!header.includes("\x1b[32m"));
   const plainHeader = renderMainHeader({
-    version: "1.21.0",
+    version: "1.21.1",
     modules: { total: 186, wrappers: 127, native: 59 },
     tools: null,
     update: "need-updates",
@@ -4327,7 +4333,7 @@ test("main header renders banner, dividers and info in order", () => {
   assert.ok(plainHeader.includes("External tools: not checked yet (run canta doctor)"));
   assert.ok(plainHeader.includes("Update: Need Updates"));
   const unknownHeader = renderMainHeader({
-    version: "1.21.0",
+    version: "1.21.1",
     modules: { total: 186, wrappers: 127, native: 59 },
     tools: null,
     update: "unknown",
@@ -4337,22 +4343,78 @@ test("main header renders banner, dividers and info in order", () => {
   assert.ok(unknownHeader.includes("Update: Unknown"));
 });
 
-test("main menu lists categories, then Help, Update, Settings, Exit", () => {
-  const labels = buildMainMenuItems().map((item) => item.label);
-  assert.deepEqual(labels, [
-    "Recon",
-    "Web",
-    "Network",
-    "OSINT",
-    "Exploitation",
-    "Forensics",
-    "Cloud",
-    "Blue Team",
-    "Help",
-    "Update",
-    "Settings",
-    "Exit",
-  ]);
+test("main menu lists all 22 categories, then Help, Update, Settings, Exit", () => {
+  assert.equal(CATEGORIES.length, 22);
+  const items = buildMainMenuItems(CATEGORIES);
+  assert.equal(items.length, 26);
+  assert.deepEqual(
+    items.map((item) => item.label),
+    [...CATEGORIES.map((category) => category.name), "Help", "Update", "Settings", "Exit"],
+  );
+});
+
+test("menu layout picks two columns only when wide and tall enough", () => {
+  const items = buildMainMenuItems(CATEGORIES);
+  const headerLines = 21;
+  const wide = computeMenuLayout({ columns: 140, rows: 45, headerLines, items });
+  assert.equal(wide.mode, "two-column");
+  assert.equal(wide.columns, 2);
+  assert.equal(wide.menuRows, 13);
+  const narrow = computeMenuLayout({ columns: 120, rows: 45, headerLines, items });
+  assert.equal(narrow.mode, "scroll");
+  const short = computeMenuLayout({ columns: 140, rows: 30, headerLines, items });
+  assert.equal(short.mode, "scroll");
+  const termux = computeMenuLayout({ columns: 80, rows: 24, headerLines, items });
+  assert.equal(termux.mode, "scroll");
+  const small = computeMenuLayout({
+    columns: 80,
+    rows: 24,
+    headerLines: 5,
+    items: [{ label: "One" }, { label: "Two" }, { label: "Three" }, { label: "Four" }],
+  });
+  assert.equal(small.mode, "two-column");
+  assert.equal(small.menuRows, 2);
+  assert.ok(menuColumnWidth(items) > 60);
+});
+
+test("grid navigation moves within columns and across them", () => {
+  assert.equal(gridMove(0, "down", 26), 1);
+  assert.equal(gridMove(12, "down", 26), 0);
+  assert.equal(gridMove(0, "up", 26), 12);
+  assert.equal(gridMove(13, "up", 26), 25);
+  assert.equal(gridMove(0, "right", 26), 13);
+  assert.equal(gridMove(13, "left", 26), 0);
+  assert.equal(gridMove(25, "right", 26), 12);
+  assert.equal(gridMove(7, "right", 26), 20);
+  assert.equal(gridMove(20, "left", 26), 7);
+  assert.equal(gridMove(0, "left", 26), 13);
+  assert.equal(gridMove(12, "right", 25), 24);
+  assert.equal(gridMove(24, "down", 25), 13);
+});
+
+test("menu window shows a slice with more above and below indicators", () => {
+  assert.deepEqual(computeMenuWindow(5, 0, 10), {
+    start: 0,
+    end: 5,
+    hasAbove: false,
+    hasBelow: false,
+  });
+  assert.deepEqual(computeMenuWindow(26, 0, 10), {
+    start: 0,
+    end: 9,
+    hasAbove: false,
+    hasBelow: true,
+  });
+  assert.deepEqual(computeMenuWindow(26, 25, 10), {
+    start: 17,
+    end: 26,
+    hasAbove: true,
+    hasBelow: false,
+  });
+  const middle = computeMenuWindow(26, 13, 10);
+  assert.equal(middle.hasAbove, true);
+  assert.equal(middle.hasBelow, true);
+  assert.ok(middle.start <= 13 && 13 < middle.end);
 });
 
 test("submenu items end with Back and never Exit", () => {
@@ -4366,7 +4428,7 @@ test("submenu items end with Back and never Exit", () => {
 });
 
 test("help screen shows keybindings without double hyphens", () => {
-  const help = helpScreen("1.21.0");
+  const help = helpScreen("1.21.1");
   assert.ok(help.includes("Up / Down arrows"));
   assert.ok(help.includes("Esc"));
   assert.ok(help.includes("canta modules list"));
@@ -4385,17 +4447,17 @@ test("ui cache fingerprints the module set and refreshes on change", async () =>
     const modsB = [...modsA, { manifest: { id: "web/wpscan", kind: "wrapper" } }];
     assert.notEqual(fingerprintModules(modsA), fingerprintModules(modsB));
     assert.equal(await readUiCache(root), null);
-    const first = await refreshUiCache(root, "1.21.0", modsA);
+    const first = await refreshUiCache(root, "1.21.1", modsA);
     assert.equal(first.modules.total, 2);
     assert.equal(first.modules.wrappers, 1);
     assert.equal(first.modules.native, 1);
     assert.equal(first.tools, null);
     assert.equal(first.update.status, "unknown");
     const rawBefore = await readFile(cachePath(root), "utf8");
-    const second = await refreshUiCache(root, "1.21.0", modsA);
+    const second = await refreshUiCache(root, "1.21.1", modsA);
     assert.equal(await readFile(cachePath(root), "utf8"), rawBefore);
     assert.equal(second.fingerprint, first.fingerprint);
-    const third = await refreshUiCache(root, "1.21.0", modsB);
+    const third = await refreshUiCache(root, "1.21.1", modsB);
     assert.equal(third.modules.total, 3);
     assert.notEqual(third.fingerprint, first.fingerprint);
     assert.equal(await clearUiCache(root), true);
@@ -4420,8 +4482,8 @@ test("background update check refreshes the cached status without blocking", asy
   process.env.CANTA_REGISTRY_URL = `http://127.0.0.1:${port}/cantarella-framework/latest`;
   try {
     const mods = [{ manifest: { id: "lab/hello", kind: "native" } }];
-    await refreshUiCache(root, "1.21.0", mods);
-    kickOffBackgroundUpdateCheck(root, "1.21.0", mods);
+    await refreshUiCache(root, "1.21.1", mods);
+    kickOffBackgroundUpdateCheck(root, "1.21.1", mods);
     let status = "unknown";
     for (let i = 0; i < 30; i += 1) {
       await new Promise((resolve) => setTimeout(resolve, 100));
@@ -4448,8 +4510,8 @@ test("background update check shows Unknown when the registry is unreachable", a
   process.env.CANTA_REGISTRY_URL = "http://127.0.0.1:1/cantarella-framework/latest";
   try {
     const mods = [{ manifest: { id: "lab/hello", kind: "native" } }];
-    await refreshUiCache(root, "1.21.0", mods);
-    kickOffBackgroundUpdateCheck(root, "1.21.0", mods);
+    await refreshUiCache(root, "1.21.1", mods);
+    kickOffBackgroundUpdateCheck(root, "1.21.1", mods);
     await new Promise((resolve) => setTimeout(resolve, 1500));
     const cache = await readUiCache(root);
     assert.ok(cache);
@@ -4497,7 +4559,7 @@ test("postinstall creates the workspace and prints next steps", async () => {
   await stat(path.join(home, ".cantarella", "runs"));
 });
 
-test("cli reports version 1.21.0", async () => {
+test("cli reports version 1.21.1", async () => {
   const { execFile } = await import("node:child_process");
   const out = await new Promise((resolve, reject) => {
     execFile("node", [path.join(root, "packages/cli/dist/cli.js"), "--version"], (error, stdout) => {
@@ -4505,10 +4567,10 @@ test("cli reports version 1.21.0", async () => {
       else resolve(stdout);
     });
   });
-  assert.equal(out.trim(), "1.21.0");
+  assert.equal(out.trim(), "1.21.1");
 });
 
-test("discovery still finds at least 186 modules in 1.21.0", async () => {
+test("discovery still finds at least 186 modules in 1.21.1", async () => {
   const modules = await discoverModules(root);
   assert.ok(modules.length >= 186, `expected at least 186 modules, got ${modules.length}`);
 });

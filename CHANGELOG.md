@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.21.1
+
+- Main menu now lists all 22 categories with an adaptive layout: two columns with four arrow grid navigation on wide and tall terminals, and a single scrollable column with a more below indicator on narrow or short terminals. The layout follows terminal resizes live and keeps the selected item.
+
 ## 1.21.0
 
 - CLI redesign: Miku teal banner and info block on the main menu only, with a staggered Cantarella Framework banner that follows the terminal width, arrow key navigation, Help, Update, Settings and Exit items, Back only submenus, a centered GoodBye exit screen, cached banner and info with background update checks, and a postinstall step that prepares the default workspace. No new modules.
