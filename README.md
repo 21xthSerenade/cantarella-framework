@@ -9,7 +9,6 @@
 
 > **One framework, many branches.**
 >
-> *Satu framework, banyak cabang. Elegan di luar, berbahaya di dalam.*
 
 Cantarella is a modular security framework with an interactive terminal console and a local web GUI that share one engine. It ships **186 modules across 22 categories**: 127 wrappers around mature external tools and 59 native modules written for Cantarella. Every module follows the same contract, every run is stored as structured evidence, and every result can be exported as a report.
 
