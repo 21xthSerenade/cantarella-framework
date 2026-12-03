@@ -11,7 +11,7 @@ A module can also be an **import** module: it reads the output of an external to
 
 ## Categories
 
-185 modules live in the 22 categories below, plus the `hello` sample module that demonstrates the module contract.
+186 modules live in the 22 categories below, including the `hello` sample module in Lab that demonstrates the module contract.
 
 | Category | Modules | What is inside |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ A module can also be an **import** module: it reads the output of an external to
 | Bug Bounty Workflow | 4 | CVSS calculator, scope checks, and URL gathering. Examples: `bug-bounty/cvss-calculator`, `bug-bounty/gau`, `bug-bounty/waybackurls`. |
 | Reporting and Evidence | 7 | Markdown, HTML, DOCX, PDF, CSV, and SARIF exports. Examples: `reporting/markdown-report`, `reporting/pdf-export`, `reporting/sarif-export`. |
 | Automation and Orchestration | 5 | Ansible, Terraform, Vagrant, and workflow planning. Examples: `automation/ansible`, `automation/terraform`, `automation/vagrant`. |
-| Lab and Utility | 4 | Calculators, encoders, parsers, and wordlist tools for lab work. Examples: `lab/subnet-calculator`, `lab/base64-tool`, `lab/wordlist-generator`. |
+| Lab and Utility | 5 | Calculators, encoders, parsers, and wordlist tools for lab work. Examples: `lab/subnet-calculator`, `lab/base64-tool`, `lab/wordlist-generator`, `lab/hello`. |
 | Exploitation, Validation and Post-Exploitation | 9 | Metasploit, BeEF, Sliver, Covenant, Mythic, and privilege escalation checks. Risk: high. Examples: `exploitation/metasploit`, `exploitation/sliver`, `exploitation/linpeas`. |
 
 ## Finding a module
